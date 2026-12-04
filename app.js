@@ -350,9 +350,29 @@
   function askedChip(t) {
     var st = 'font-size:11px;padding:2px 7px';
     if (!t.asked) return t.high ? '<span class="chip amber" style="' + st + '">' + svg(I.weight, 11, 3) + 'High</span>' : '';
-    return '<span class="chip ' + (t.high ? 'amber' : '') + '" style="' + st + '" aria-label="Asked ' + t.asked + ' times in past papers">' + svg(I.weight, 11, 3) + t.asked + '×</span>';
+    return '<button class="chip ' + (t.high ? 'amber' : '') + '" style="' + st + ';min-height:30px" data-act="askedList" data-id="' + esc(t.id) + '" aria-label="Asked ' + t.asked + ' times in past papers. Show the questions">' + svg(I.weight, 11, 3) + t.asked + '×</button>';
   }
   function yy(y) { return '’' + String(y).slice(2); }
+  function pdfAt(url, page) { return esc(url + (page ? '#page=' + page : '')); }
+  function askedListSheet(id) {
+    var P = SYL.pyq, t = topicMap()[id];
+    if (!P || !t) return;
+    var rows = (P.topics[id] && P.topics[id].q) || [];
+    var restart = { 2012: 0, 2013: 0 };
+    var body = rows.map(function (r) {
+      var y = r[0], qno = r[1], pg = r[2], kp = r[3], sp = r[4], src = P.src[y] || {};
+      var bt = y <= 2021 && !(y in restart) ? ' (BT part)' : '';
+      var links = '<a class="chip teal" style="min-height:34px" href="' + pdfAt(src.p, pg) + '" target="_blank" rel="noopener">' + svg(I.arrow, 12, 2.5) + 'Paper</a>' +
+        (kp ? '<a class="chip" style="min-height:34px" href="' + pdfAt(src.k || src.p, kp) + '" target="_blank" rel="noopener">Answer · p' + kp + '</a>' : '') +
+        (sp && src.s ? '<a class="chip" style="min-height:34px" href="' + pdfAt(src.s, sp) + '" target="_blank" rel="noopener">Solution · p' + sp + '</a>' : '');
+      return '<div class="stack" style="gap:6px;padding:10px 0;border-bottom:1px solid var(--line2)">' +
+        '<div class="row" style="gap:10px;align-items:baseline"><span class="bold" style="min-width:40px">' + y + '</span><span class="small">Question ' + qno + bt + ' on page ' + pg + '</span></div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;padding-left:50px">' + links + '</div></div>';
+    }).join('');
+    sheet('Asked ' + t.asked + '× · ' + t.name,
+      '<p class="tiny mut" style="margin:0">Opens the PDF. If it doesn’t jump to the page, scroll to it. ' + (rows.length < t.asked ? (t.asked - rows.length) + ' from years without a page list.' : '') + '</p>' +
+      '<div class="stack" style="gap:0;max-height:62vh;overflow:auto">' + (body || '<p class="empty">No questions listed.</p>') + '</div>');
+  }
   function pyqInfoSheet() {
     var P = SYL.pyq; if (!P) return;
     var top = topics().filter(function (t) { return t.asked; }).sort(function (a, b) { return b.asked - a.asked; }).slice(0, 8);
@@ -438,8 +458,8 @@
       '<div class="stack" style="gap:6px"><span class="small mut">' + esc(secShort(t.sectionId)) + (sub ? ' · ' + esc(sub.name) : '') + '</span><h1 class="title">' + esc(t.name) + '</h1>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="chip ' + (t.high ? 'amber' : '') + '" style="min-height:30px" data-act="toggleHigh" data-id="' + esc(id) + '" aria-pressed="' + t.high + '">' + svg(I.weight, 13, 2.5) + (t.high ? 'High weight' : 'Normal weight') + '</button>' +
       '<span class="chip">' + t.pyq + ' PYQs</span><button class="chip teal" style="min-height:30px" data-act="pyqQuick" data-id="' + esc(id) + '">+ PYQs</button></div>' +
-      (SYL.pyq && !t.custom ? '<button class="small mut" style="text-align:left;min-height:32px;padding:0" data-act="pyqInfo">' +
-        (t.asked ? 'Asked <b style="color:var(--ink)">' + t.asked + '×</b> in GATE · ' + t.askedYears.slice().reverse().map(yy).join(' ') : 'Not asked in ' + SYL.pyq.years[0] + '–' + yy(SYL.pyq.years[SYL.pyq.years.length - 1])) + '</button>' : '') +
+      (SYL.pyq && !t.custom ? '<button class="small mut" style="text-align:left;min-height:32px;padding:0" data-act="' + (t.asked ? 'askedList" data-id="' + esc(id) : 'pyqInfo') + '">' +
+        (t.asked ? 'Asked <b style="color:var(--ink)">' + t.asked + '×</b> in GATE · ' + t.askedYears.slice().reverse().map(yy).join(' ') + ' <b style="color:var(--teal)">See questions</b>' : 'Not asked in ' + SYL.pyq.years[0] + '–' + yy(SYL.pyq.years[SYL.pyq.years.length - 1])) + '</button>' : '') +
       '</div>' +
       '<div class="seg" role="group" aria-label="Status">' + seg + '</div>' +
       '<div class="card between" style="padding:4px 6px 4px 14px"><span class="small bold">Confidence</span>' + dotsHtml(id, t.conf) + '</div>' +
@@ -917,6 +937,7 @@
     },
     topicMenu: function (el) { topicMenuSheet(el.dataset.id); },
     pyqInfo: function () { pyqInfoSheet(); },
+    askedList: function (el) { askedListSheet(el.dataset.id); },
     renameTopic: function (el) { var v = val(document.getElementById('sheet'), 'r-name').trim(); if (!v) return; S.topics[el.dataset.id].name = v; rerender(); },
     resetTopic: function (el) { snap(); var t = S.topics[el.dataset.id]; t.status = 0; t.rev = 0; t.due = null; t.learnedOn = null; t.conf = 0; rerender(); toast('Progress reset', true); },
     removeTopic: function (el) { snap(); S.topics[el.dataset.id].removed = true; delete S.plans[today()]; save(); if (route().name === 'topic') go('syllabus'); else render(); toast('Topic removed', true); },
