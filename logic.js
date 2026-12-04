@@ -60,7 +60,8 @@
       checklist: DEFAULT_CHECKLIST.map(function (c, i) { return { id: 'c' + i, text: c[0], when: c[1], done: false }; }),
       plans: {},
       ticks: {},
-      learned: {}
+      learned: {},
+      highFrom: syl.pyq ? 'pyq-v1' : null
     };
   }
 
@@ -68,6 +69,11 @@
   function migrate(state, syl, today) {
     var base = freshState(syl, today);
     if (!state || typeof state !== 'object') return base;
+    // First load with past-paper counts: replace the old guessed "High weight" flags once.
+    if (syl.pyq && state.highFrom !== 'pyq-v1' && state.topics) {
+      syl.topics.forEach(function (t) { if (state.topics[t.id]) state.topics[t.id].high = t.high; });
+      state.highFrom = 'pyq-v1';
+    }
     Object.keys(base).forEach(function (k) { if (state[k] === undefined) state[k] = base[k]; });
     Object.keys(base.settings).forEach(function (k) { if (state.settings[k] === undefined) state.settings[k] = base.settings[k]; });
     syl.topics.forEach(function (t) { if (!state.topics[t.id]) state.topics[t.id] = base.topics[t.id]; });
@@ -100,7 +106,8 @@
     return {
       id: base.id, name: st.name || base.name, keys: base.keys || '', sectionId: base.sectionId, subjectId: base.subjectId,
       status: st.status, conf: st.conf, rev: st.rev, learnedOn: st.learnedOn, due: st.due, pyq: st.pyq || 0,
-      high: !!st.high, notes: st.notes || '', custom: !!base.custom, order: order
+      high: !!st.high, notes: st.notes || '', custom: !!base.custom, order: order,
+      asked: base.asked || 0, askedYears: base.askedYears || []
     };
   }
 
@@ -220,7 +227,7 @@
       if (t.status > 0 && t.conf > 0 && t.conf <= 2) { why = 'Low confidence'; score = 10 - t.conf * 2; }
       else if (t.status === 2 && t.rev === 0 && t.due && t.due < today) { why = 'Revision overdue'; score = 6 + Math.min(diffDays(t.due, today), 7) / 2; }
       else if (t.status === 2 && t.conf === 0) { why = 'Not rated'; score = 3; }
-      else if (t.status === 0 && t.high) { why = 'Not started'; score = 4; }
+      else if (t.status === 0 && t.high) { why = 'Not started'; score = 3; }
       if (why) out.push({ id: t.id, name: t.name, why: why, score: score * (t.high ? 2 : 1), order: t.order });
     });
     out.sort(function (a, b) { return b.score - a.score || a.order - b.order; });
@@ -322,6 +329,34 @@
       state.plans = keep;
     }
     return state.plans[today];
+  }
+
+  // Topics she picks herself. New -> 'new', done but not fully revised -> next revision, else free study.
+  function addToPlan(state, syl, today, topicId) {
+    var plan = planFor(state, syl, today);
+    if (plan.some(function (p) { return p.topicId === topicId; })) return { ok: false, reason: 'already' };
+    var t = state.topics[topicId];
+    if (!t || t.removed) return { ok: false, reason: 'missing' };
+    var item = t.status !== 2 ? { key: 'n:' + topicId, kind: 'new', topicId: topicId }
+      : t.rev < 3 ? { key: 'r:' + topicId, kind: 'rev', topicId: topicId, round: t.rev + 1 }
+      : { key: 's:' + topicId, kind: 'study', topicId: topicId };
+    item.manual = true;
+    var firstOther = plan.findIndex(function (p) { return p.kind === 'pyq' || p.kind === 'fix' || p.kind === 'mock'; });
+    if (firstOther < 0) plan.push(item); else plan.splice(firstOther, 0, item);
+    return { ok: true, item: item };
+  }
+  function removeFromPlan(state, today, key) {
+    var plan = state.plans[today] || [];
+    state.plans[today] = plan.filter(function (p) { return p.key !== key; });
+    return plan.length !== state.plans[today].length;
+  }
+  // Rebuild the automatic part of today's plan but keep what she added herself.
+  function rebuildPlan(state, syl, today) {
+    var mine = (state.plans[today] || []).filter(function (p) { return p.manual; });
+    delete state.plans[today];
+    var plan = planFor(state, syl, today);
+    mine.forEach(function (m) { if (!plan.some(function (p) { return p.topicId === m.topicId; })) plan.unshift(m); });
+    return plan;
   }
 
   function planItemDone(state, item, today) {
@@ -576,7 +611,7 @@
     DEFAULT_SETTINGS: DEFAULT_SETTINGS, freshState: freshState, migrate: migrate, indexSyllabus: indexSyllabus, allTopics: allTopics,
     uid: uid, addLog: addLog, markDone: markDone, markRevision: markRevision, setStatus: setStatus, applyCovered: applyCovered, sectionOf: sectionOf,
     topicScore: topicScore, stats: stats, sectionStats: sectionStats, weakSpots: weakSpots, pace: pace, sumLogs: sumLogs, weekHours: weekHours,
-    targetProgress: targetProgress, isFinalWeeks: isFinalWeeks, revisionsDue: revisionsDue, buildPlan: buildPlan, planFor: planFor, planItemDone: planItemDone,
+    targetProgress: targetProgress, isFinalWeeks: isFinalWeeks, revisionsDue: revisionsDue, buildPlan: buildPlan, planFor: planFor, planItemDone: planItemDone, addToPlan: addToPlan, removeFromPlan: removeFromPlan, rebuildPlan: rebuildPlan,
     bestHours: bestHours, windowLabel: windowLabel,
     tokens: tokens, buildIndex: buildIndex, matchTopic: matchTopic, parseLog: parseLog, learnPhrase: learnPhrase, applyEntries: applyEntries,
     csv: csv, ics: ics

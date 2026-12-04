@@ -257,13 +257,13 @@
   // TODAY
   // ======================================================================
   var KIND = {
-    new: ['New', 'blue'], rev: ['R', 'teal'], pyq: ['PYQs', 'amber'], fix: ['Fix', 'red'], mock: ['Mock', 'dark']
+    new: ['New', 'blue'], rev: ['R', 'teal'], pyq: ['PYQs', 'amber'], fix: ['Fix', 'red'], mock: ['Mock', 'dark'], study: ['Study', 'purple']
   };
   function planRow(item, d) {
     var done = L.planItemDone(S, item, d);
     var k = KIND[item.kind], tag = item.kind === 'rev' ? 'R' + item.round : k[0];
     var label, href = null, start = '#/focus';
-    if (item.kind === 'new' || item.kind === 'rev') { label = topicName(item.topicId) || 'Removed topic'; href = '#/topic/' + encodeURIComponent(item.topicId); start = '#/focus/' + encodeURIComponent(item.topicId); }
+    if (item.kind === 'new' || item.kind === 'rev' || item.kind === 'study') { label = topicName(item.topicId) || 'Removed topic'; href = '#/topic/' + encodeURIComponent(item.topicId); start = '#/focus/' + encodeURIComponent(item.topicId); }
     else if (item.kind === 'pyq') { label = (secShort(item.sectionId) || 'PYQs') + ' · ' + fmtH(L.sumLogs(S, 'pyq', d, d)) + '/' + item.goal; }
     else if (item.kind === 'fix') { label = plural(S.mistakes.filter(function (m) { return !m.reviewed; }).length, 'mistake') + ' to review'; href = '#/mistakes'; }
     else { label = 'Full mock test'; }
@@ -272,7 +272,8 @@
     return '<div class="line-row">' +
       '<button class="check' + (done ? ' on' : '') + '" data-act="planTick" data-key="' + esc(item.key) + '" aria-pressed="' + done + '" aria-label="' + (done ? 'Done: ' : 'Mark done: ') + esc(label) + '"><span>' + svg(I.check, 14, 3.5).replace('currentColor', '#fff') + '</span></button>' +
       '<span class="tag chip ' + k[1] + '" style="border-radius:7px;justify-content:center">' + tag + '</span>' + text +
-      '<a class="icon-btn" style="color:var(--teal)" href="' + start + '" aria-label="Start focus timer: ' + esc(label) + '">' + PLAY + '</a></div>';
+      (ui.planEdit ? '<button class="icon-btn" style="color:#B93A3A" data-act="planRemove" data-key="' + esc(item.key) + '" aria-label="Remove from today: ' + esc(label) + '">' + svg(I.close, 18, 2.5) + '</button>'
+        : '<a class="icon-btn" style="color:var(--teal)" href="' + start + '" aria-label="Start focus timer: ' + esc(label) + '">' + PLAY + '</a>') + '</div>';
   }
 
   function viewToday() {
@@ -302,10 +303,12 @@
       '<a class="card stack" href="#/progress" style="color:var(--ink)"><span class="small mut">Confidence</span><span class="display" style="font-size:30px">' + (stt.conf || '–') + '<span style="font-size:16px;color:var(--mut);font-weight:500">/5</span></span><span style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px">' + seg + '</span></a></div>' +
       '<section class="card" style="padding:14px 8px 10px 14px"><div class="between" style="padding-right:6px"><h2 class="sub">Today’s plan</h2>' +
       '<span class="row small bold" style="gap:10px"><span class="mut">' + doneN + '/' + plan.length + ' · ' + fmtH(hrs) + '/' + st.dailyGoal + ' h</span><span class="row" style="gap:3px;color:var(--amber)">' + svg(I.flame, 15) + streak() + '</span>' +
-      '<button class="icon-btn" style="width:32px;height:32px;color:var(--mut)" data-act="replan" aria-label="Rebuild today’s plan">' + svg(I.refresh, 16) + '</button></span></div>' +
+      (ui.planEdit ? '<button class="icon-btn" style="width:32px;height:32px;color:var(--mut)" data-act="replan" aria-label="Rebuild suggestions">' + svg(I.refresh, 16) + '</button>' : '') +
+      '<button class="small bold" style="color:var(--teal);min-height:36px;padding:0 4px" data-act="planEdit" aria-pressed="' + !!ui.planEdit + '">' + (ui.planEdit ? 'Done' : 'Edit') + '</button></span></div>' +
       '<div class="bar thin" style="margin:8px 6px 4px 0"><i style="width:' + (plan.length ? Math.round(doneN / plan.length * 100) : 0) + '%"></i></div>' +
       (st.bestHoursPlan && bh.ready && plan.some(function (p) { return p.kind === 'new'; }) ? '<span class="row tiny mut" style="gap:5px;padding:4px 0">' + svg(I.sun, 14) + 'New topics fit best ' + L.windowLabel(bh.start, bh.end) + '</span>' : '') +
-      (plan.length ? plan.map(function (p) { return planRow(p, d); }).join('') : '<p class="empty">Nothing planned. Add topics in Syllabus.</p>') + '</section>' +
+      (plan.length ? plan.map(function (p) { return planRow(p, d); }).join('') : '<p class="empty">Nothing planned yet.</p>') +
+      '<button class="btn dashed block" style="margin:8px 6px 0 0;width:calc(100% - 6px)" data-act="planPick">+ Add topic</button></section>' +
       logCard() +
       (weak.length ? '<section class="card stack" style="gap:4px"><div class="between"><h2 class="sub">Weak spots</h2><a class="small bold" style="min-height:44px;display:flex;align-items:center" href="#/progress">All</a></div>' +
         weak.map(function (w) { return '<a class="line-row link" style="min-height:44px" href="#/topic/' + encodeURIComponent(w.id) + '"><span class="grow bold">' + esc(w.name) + '</span><span class="chip amber">' + esc(w.why) + '</span></a>'; }).join('') + '</section>' : '') +
@@ -339,21 +342,41 @@
   var STATUS = ['To do', 'Learning', 'Done'];
   function topicRow(t) {
     return '<div class="topic"><div class="between"><a class="topic-name" href="#/topic/' + encodeURIComponent(t.id) + '">' + esc(t.name) + '</a>' +
-      '<span class="row" style="gap:6px;flex:none">' + (t.high ? '<span class="chip amber" style="font-size:11px;padding:2px 7px">' + svg(I.weight, 11, 3) + 'High</span>' : '') +
-      '<span class="tiny mut">' + t.pyq + ' Q</span><button class="icon-btn" style="width:36px;height:36px;color:var(--mut)" data-act="topicMenu" data-id="' + esc(t.id) + '" aria-label="Edit or remove ' + esc(t.name) + '">' + DOTS3 + '</button></span></div>' +
+      '<span class="row" style="gap:6px;flex:none">' + askedChip(t) +
+      '<button class="chip" style="min-height:30px;background:#fff;border:1px solid var(--border)" data-act="pyqQuick" data-id="' + esc(t.id) + '" aria-label="' + t.pyq + ' PYQs solved. Tap to add">' + t.pyq + ' PYQs</button><button class="icon-btn" style="width:36px;height:36px;color:var(--mut)" data-act="topicMenu" data-id="' + esc(t.id) + '" aria-label="Edit or remove ' + esc(t.name) + '">' + DOTS3 + '</button></span></div>' +
       '<div class="between" style="gap:6px"><span class="row" style="gap:6px"><button class="status s' + t.status + '" data-act="cycle" data-id="' + esc(t.id) + '" aria-label="Status: ' + STATUS[t.status] + '. Tap to change">' + STATUS[t.status] + '</button>' +
       '<button class="rev-btn" data-act="revise" data-id="' + esc(t.id) + '" aria-label="Revision rounds ' + t.rev + '. Tap to log a revision">R' + t.rev + '</button></span>' + dotsHtml(t.id, t.conf) + '</div></div>';
+  }
+  function askedChip(t) {
+    var st = 'font-size:11px;padding:2px 7px';
+    if (!t.asked) return t.high ? '<span class="chip amber" style="' + st + '">' + svg(I.weight, 11, 3) + 'High</span>' : '';
+    return '<span class="chip ' + (t.high ? 'amber' : '') + '" style="' + st + '" aria-label="Asked ' + t.asked + ' times in past papers">' + svg(I.weight, 11, 3) + t.asked + '×</span>';
+  }
+  function yy(y) { return '’' + String(y).slice(2); }
+  function pyqInfoSheet() {
+    var P = SYL.pyq; if (!P) return;
+    var top = topics().filter(function (t) { return t.asked; }).sort(function (a, b) { return b.asked - a.asked; }).slice(0, 8);
+    var drop = Object.keys(P.dropped), dropN = drop.reduce(function (a, k) { return a + P.dropped[k]; }, 0);
+    sheet('Past papers', '<div class="stack" style="gap:14px">' +
+      '<p class="small" style="margin:0">' + svg(I.weight, 13, 2.5) + ' <b>N×</b> = BT questions on that topic in ' + P.years.length + ' GATE BT papers (' + P.total + ' Qs). <b>High</b> = ' + SYL.highMin + '+.</p>' +
+      '<div class="row" style="gap:5px;flex-wrap:wrap">' + P.years.map(function (y) { return '<span class="chip">' + y + '</span>'; }).join('') + '</div>' +
+      (P.missing && P.missing.length ? '<span class="tiny mut">Not counted: ' + P.missing.join(', ') + ' (only scanned copies online)</span>' : '') +
+      '<div class="stack" style="gap:2px"><span class="label">Most asked</span>' + top.map(function (t) {
+        return '<a class="line-row link" style="min-height:40px" href="#/topic/' + encodeURIComponent(t.id) + '"><span class="grow small bold">' + esc(t.name) + '</span><span class="small mut">' + t.asked + '×</span></a>';
+      }).join('') + '</div>' +
+      (dropN ? '<div class="stack" style="gap:4px"><span class="label">Not in 2027 syllabus · ' + dropN + ' Qs</span><span class="small mut">' + drop.map(function (k) { return esc(k) + ' ' + P.dropped[k]; }).join(' · ') + '</span></div>' : '') +
+      '</div>');
   }
   function matchesFilter(t, f, d) {
     if (f === 'To do') return t.status !== 2;
     if (f === 'Weak') return (t.conf > 0 && t.conf <= 2) || (t.status === 2 && t.due && t.due < d && t.rev === 0);
-    if (f === 'High weight') return t.high;
+    if (f === 'Most asked') return t.high;
     return true;
   }
   function viewSyllabus() {
     var d = today(), list = topics(), stt = L.stats(list), f = ui.syl.filter;
     if (ui.syl.open === null) ui.syl.open = SYL.sections[0].id;
-    var filters = ['All', 'To do', 'Weak', 'High weight'].map(function (x) { return '<button class="pill-btn' + (x === f ? ' on' : '') + '" data-act="sylFilter" data-f="' + x + '">' + x + '</button>'; }).join('');
+    var filters = ['All', 'To do', 'Weak', 'Most asked'].map(function (x) { return '<button class="pill-btn' + (x === f ? ' on' : '') + '" data-act="sylFilter" data-f="' + x + '">' + x + '</button>'; }).join('');
     var secs = SYL.sections.map(function (s) {
       var inSec = list.filter(function (t) { return t.sectionId === s.id; });
       var shown = inSec.filter(function (t) { return matchesFilter(t, f, d); });
@@ -364,6 +387,7 @@
       if (open) {
         body = '<div class="sec-body">' + s.subjects.map(function (sub) {
           var ts = shown.filter(function (t) { return t.subjectId === sub.id; });
+          if (f === 'Most asked') ts.sort(function (a, b) { return b.asked - a.asked; });
           if (!ts.length && f !== 'All') return '';
           return '<div class="subj"><span class="label">' + esc(sub.name) + '</span><span class="tiny mut">Confidence</span></div>' + ts.map(topicRow).join('');
         }).join('') + (f === 'All' ? '<button class="btn dashed block" style="margin-top:10px" data-act="addTopic" data-sec="' + s.id + '">+ Topic</button>' : '') + '</div>';
@@ -372,7 +396,8 @@
       return '<div class="sec"><button class="sec-head" data-act="sylOpen" data-id="' + s.id + '" aria-expanded="' + open + '"><span class="between" style="width:100%"><span class="bold">' + esc(s.short) + '</span><span class="small mut">' + done + '/' + inSec.length + '</span></span>' +
         '<span class="bar thin" style="width:100%"><i style="width:' + pct + '%"></i></span></button>' + body + '</div>';
     }).join('');
-    return '<div class="screen"><div class="between"><div class="col"><h1 class="title" style="font-size:30px">Syllabus</h1><span class="small mut">' + stt.done + '/' + stt.total + ' done</span></div>' +
+    return '<div class="screen"><div class="between"><div class="col"><h1 class="title" style="font-size:30px">Syllabus</h1><span class="small mut">' + stt.done + '/' + stt.total + ' done' +
+      (SYL.pyq ? ' · <button class="small bold" style="color:var(--teal);min-height:32px;padding:0" data-act="pyqInfo">' + svg(I.weight, 12, 3) + ' = asked in GATE</button>' : '') + '</span></div>' +
       '<div class="row" style="gap:8px"><a class="btn ghost" style="min-height:44px;padding:0 12px;border-radius:12px;font-size:14px" href="#/setup/covered" data-act="startCovered" aria-label="Mark topics already covered">' + svg(I.checks, 18, 2.5) + 'Mark covered</a>' +
       '<button class="icon-btn filled" data-act="addTopic" aria-label="Add topic">' + svg(I.plus, 20, 2.5) + '</button></div></div>' +
       '<div class="pills">' + filters + '</div><div class="stack">' + (secs || '<p class="empty">Nothing here.</p>') + '</div></div>';
@@ -397,6 +422,11 @@
           '<span class="small bold">' + s.label + '</span><span class="tiny" style="color:' + (s.state === 'due' ? 'var(--orange);font-weight:700' : 'var(--mut)') + '">' + dateTxt + '</span></div>';
       }).join('') + '</div>';
   }
+  function inToday(id) { return (S.plans[today()] || []).some(function (p) { return p.topicId === id; }); }
+  function todayBtn(id) {
+    return inToday(id) ? '<button class="btn ghost big" disabled>' + svg(I.check, 18, 2.5) + 'In today</button>'
+      : '<button class="btn outline big" data-act="planAdd" data-id="' + esc(id) + '">' + svg(I.plus, 18, 2.5) + 'Add to today</button>';
+  }
   function viewTopic(id) {
     var t = topicMap()[id];
     if (!t) return '<div class="screen">' + backBar('#/syllabus', 'Back to syllabus') + '<p class="empty">This topic was removed.</p></div>';
@@ -407,11 +437,14 @@
     return '<div class="screen">' + backBar('#/syllabus', 'Back to syllabus', '<button class="icon-btn" style="margin-right:-10px" data-act="topicMenu" data-id="' + esc(id) + '" aria-label="Rename or remove">' + DOTS3 + '</button>') +
       '<div class="stack" style="gap:6px"><span class="small mut">' + esc(secShort(t.sectionId)) + (sub ? ' · ' + esc(sub.name) : '') + '</span><h1 class="title">' + esc(t.name) + '</h1>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="chip ' + (t.high ? 'amber' : '') + '" style="min-height:30px" data-act="toggleHigh" data-id="' + esc(id) + '" aria-pressed="' + t.high + '">' + svg(I.weight, 13, 2.5) + (t.high ? 'High weight' : 'Normal weight') + '</button>' +
-      '<span class="chip">' + t.pyq + ' PYQs</span><button class="chip teal" style="min-height:30px" data-act="pyqQuick" data-id="' + esc(id) + '">+ PYQs</button></div></div>' +
+      '<span class="chip">' + t.pyq + ' PYQs</span><button class="chip teal" style="min-height:30px" data-act="pyqQuick" data-id="' + esc(id) + '">+ PYQs</button></div>' +
+      (SYL.pyq && !t.custom ? '<button class="small mut" style="text-align:left;min-height:32px;padding:0" data-act="pyqInfo">' +
+        (t.asked ? 'Asked <b style="color:var(--ink)">' + t.asked + '×</b> in GATE · ' + t.askedYears.slice().reverse().map(yy).join(' ') : 'Not asked in ' + SYL.pyq.years[0] + '–' + yy(SYL.pyq.years[SYL.pyq.years.length - 1])) + '</button>' : '') +
+      '</div>' +
       '<div class="seg" role="group" aria-label="Status">' + seg + '</div>' +
       '<div class="card between" style="padding:4px 6px 4px 14px"><span class="small bold">Confidence</span>' + dotsHtml(id, t.conf) + '</div>' +
       '<section class="card stack-10" style="gap:12px"><h2 class="sub">Revisions</h2>' + revTimeline(t) + revBtn + '</section>' +
-      '<a class="btn primary big" href="#/focus/' + encodeURIComponent(id) + '">' + PLAY + 'Start focus</a>' +
+      '<div class="grid2"><a class="btn primary big" href="#/focus/' + encodeURIComponent(id) + '">' + PLAY + 'Start focus</a>' + todayBtn(id) + '</div>' +
       '<section class="card stack"><h2 class="sub"><label for="notes">Notes &amp; formulas</label></h2><textarea id="notes" class="field" rows="5" data-on="notes" data-id="' + esc(id) + '" placeholder="Formulas, key points, tricks to remember" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6">' + esc(t.notes) + '</textarea></section>' +
       '<section class="card stack" style="gap:4px"><div class="between"><h2 class="sub">Mistakes</h2><button class="small bold" style="color:var(--teal);min-height:40px" data-act="addMistake" data-id="' + esc(id) + '">+ Log</button></div>' +
       (mis.length ? mis.map(function (m) { return '<a class="line-row link" href="#/mistakes"><span class="grow small bold">' + esc(m.note || 'No note') + '</span>' + reasonChip(m.reason) + '</a>'; }).join('') : '<span class="small mut">None logged.</span>') + '</section></div>';
@@ -708,11 +741,38 @@
   }
   function topicMenuSheet(id) {
     var t = topicMap()[id];
-    sheet(t.name, '<label class="field-label" for="r-name">Name</label><input id="r-name" class="field" value="' + esc(t.name) + '">' +
+    sheet(t.name, (inToday(id) ? '' : '<button class="btn primary" data-act="planAdd" data-id="' + esc(id) + '">' + svg(I.plus, 18, 2.5) + 'Add to today\u2019s plan</button>') +
+      '<label class="field-label" for="r-name">Name</label><input id="r-name" class="field" value="' + esc(t.name) + '">' +
       '<button class="btn primary" data-act="renameTopic" data-id="' + esc(id) + '">Save name</button>' +
       '<div class="between" style="min-height:52px"><span class="bold">High weight</span><button class="switch" role="switch" aria-checked="' + t.high + '" aria-label="High weight" data-act="toggleHigh" data-id="' + esc(id) + '" data-stay="1"><i></i></button></div>' +
       (t.status !== 0 ? '<button class="btn ghost" data-act="resetTopic" data-id="' + esc(id) + '">Reset progress</button>' : '') +
       '<button class="btn ghost" style="color:#B93A3A" data-act="removeTopic" data-id="' + esc(id) + '">Remove from syllabus</button>');
+  }
+  function pickList(q) {
+    var d = today(), list = topics(), qt = L.tokens(q || '');
+    var plan = L.planFor(S, SYL, d), inPlan = {};
+    plan.forEach(function (p) { if (p.topicId) inPlan[p.topicId] = 1; });
+    var hits;
+    if (qt.length) {
+      hits = list.filter(function (t) { var n = L.tokens(t.name + ' ' + t.keys + ' ' + secShort(t.sectionId)).join(' '); return qt.every(function (w) { return n.indexOf(w) >= 0; }); }).slice(0, 30);
+    } else {
+      var due = L.revisionsDue(S, SYL, d).map(function (t) { return t.id; });
+      hits = list.filter(function (t) { return t.status === 1 || due.indexOf(t.id) >= 0; })
+        .concat(list.filter(function (t) { return t.status === 0 && t.high; })).slice(0, 12);
+    }
+    if (!hits.length) return '<p class="empty">No topic matches \u201c' + esc(q) + '\u201d</p>';
+    var STAT = ['To do', 'Learning', 'Done'];
+    return (qt.length ? '' : '<span class="label" style="display:block;padding:4px 0">Suggestions</span>') + hits.map(function (t) {
+      var added = inPlan[t.id];
+      return '<button class="line-row" style="width:100%;text-align:left;min-height:52px" data-act="' + (added ? 'noop' : 'planAdd') + '" data-id="' + esc(t.id) + '" data-stay="1"' + (added ? ' aria-disabled="true"' : '') + '>' +
+        '<span class="grow col"><span class="bold">' + esc(t.name) + '</span><span class="tiny mut">' + esc(secShort(t.sectionId)) + ' \u00b7 ' + (t.status === 2 ? 'R' + t.rev : STAT[t.status]) + '</span></span>' +
+        (added ? '<span class="chip teal">' + svg(I.check, 12, 3) + 'Added</span>' : '<span class="icon-btn" style="color:var(--teal)">' + svg(I.plus, 20, 2.5) + '</span>') + '</button>';
+    }).join('');
+  }
+  function pickSheet() {
+    sheet('Add to today', '<label class="row field" style="background:#fff">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 18) +
+      '<input id="pick-q" data-on="pickSearch" class="grow" style="border:0;outline:0;background:transparent;min-height:44px" placeholder="Search topics" aria-label="Search topics" autocomplete="off"></label>' +
+      '<div id="pick-list" class="col">' + pickList('') + '</div>');
   }
   function confirmSheet(title, text, label, act, danger) {
     sheet(title, '<p style="margin:0;line-height:1.5;color:var(--ink2)">' + text + '</p><button class="btn ' + (danger ? 'danger' : 'primary') + ' big" data-act="' + act + '">' + label + '</button>');
@@ -778,8 +838,26 @@
       else if (item.kind === 'pyq') pyqSheet(null, item.sectionId);
       else if (item.kind === 'mock') mockSheet();
       else if (item.kind === 'fix') go('mistakes');
+      else if (item.kind === 'study') { S.ticks[d][item.key] = true; rerender(); }
     },
-    replan: function () { delete S.plans[today()]; rerender(); toast('Plan rebuilt'); },
+    replan: function () { L.rebuildPlan(S, SYL, today()); rerender(); toast('Suggestions rebuilt. Your picks stayed.'); },
+    planEdit: function () { ui.planEdit = !ui.planEdit; render(); },
+    planPick: function () { pickSheet(); },
+    noop: function () {},
+    planAdd: function (el) {
+      var r = L.addToPlan(S, SYL, today(), el.dataset.id);
+      save();
+      if (!r.ok) { toast(r.reason === 'already' ? 'Already in today\u2019s plan' : 'Topic not found'); return; }
+      var name = topicName(el.dataset.id);
+      if (el.dataset.stay && document.getElementById('pick-list')) {
+        var q = document.getElementById('pick-q');
+        document.getElementById('pick-list').innerHTML = pickList(q ? q.value : '');
+        var root = route().name;
+        if (root === 'today') { var keep = document.getElementById('sheet'); keep.remove(); render(); document.body.appendChild(keep); }
+        toast(name + ' added');
+      } else { closeSheet(); render(); toast(name + ' added to today'); }
+    },
+    planRemove: function (el) { snap(); L.removeFromPlan(S, today(), el.dataset.key); rerender(); toast('Removed from today', true); },
     mic: function (el) {
       if (ui.rec) { ui.rec.stop(); return; }
       var r = new SR(); r.lang = 'en-IN'; r.interimResults = true; r.continuous = false;
@@ -838,6 +916,7 @@
       closeSheet(); rerender(); toast(n + ' PYQs logged', true);
     },
     topicMenu: function (el) { topicMenuSheet(el.dataset.id); },
+    pyqInfo: function () { pyqInfoSheet(); },
     renameTopic: function (el) { var v = val(document.getElementById('sheet'), 'r-name').trim(); if (!v) return; S.topics[el.dataset.id].name = v; rerender(); },
     resetTopic: function (el) { snap(); var t = S.topics[el.dataset.id]; t.status = 0; t.rev = 0; t.due = null; t.learnedOn = null; t.conf = 0; rerender(); toast('Progress reset', true); },
     removeTopic: function (el) { snap(); S.topics[el.dataset.id].removed = true; delete S.plans[today()]; save(); if (route().name === 'topic') go('syllabus'); else render(); toast('Topic removed', true); },
@@ -958,6 +1037,7 @@
   };
 
   var ON = {
+    pickSearch: function (el) { document.getElementById('pick-list').innerHTML = pickList(el.value); },
     covSearch: function (el) { covState().q = el.value; document.getElementById('cov-list').innerHTML = covList(); },
     covToggle: function (el) {
       var c = covState(); if (el.checked) c.sel[el.dataset.id] = 1; else delete c.sel[el.dataset.id];
@@ -1003,11 +1083,11 @@
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (el.id === 'log') { ui.logText = el.value; return; }
-    if (el.dataset && el.dataset.on && (el.dataset.on === 'covSearch' || el.dataset.on === 'notes')) ON[el.dataset.on](el);
+    if (el.dataset && el.dataset.on && (el.dataset.on === 'covSearch' || el.dataset.on === 'notes' || el.dataset.on === 'pickSearch')) ON[el.dataset.on](el);
   });
   document.addEventListener('change', function (e) {
     var el = e.target;
-    if (el.dataset && el.dataset.on && ON[el.dataset.on] && el.dataset.on !== 'covSearch' && el.dataset.on !== 'notes') ON[el.dataset.on](el);
+    if (el.dataset && el.dataset.on && ON[el.dataset.on] && el.dataset.on !== 'covSearch' && el.dataset.on !== 'notes' && el.dataset.on !== 'pickSearch') ON[el.dataset.on](el);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSheet();
