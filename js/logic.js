@@ -28,7 +28,8 @@
     revGaps: [3, 7, 21],
     bestHoursPlan: true,
     pyqPerDay: 20,
-    focusMinutes: 25
+    focusMinutes: 25,
+    speakQuotes: true
   };
 
   var DEFAULT_CHECKLIST = [
