@@ -61,7 +61,8 @@
       plans: {},
       ticks: {},
       learned: {},
-      highFrom: syl.pyq ? 'pyq-v1' : null
+      highFrom: syl.pyq ? 'pyq-v1' : null,
+      watch: null
     };
   }
 

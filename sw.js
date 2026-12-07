@@ -1,7 +1,7 @@
 /* Padhai service worker: offline app shell + daily reminder.
    Bump VERSION (and the ?v= in index.html) whenever any file changes so phones pick up the update. */
-var VERSION = 'padhai-v1.0.4';
-var SHELL = ['./', 'index.html', 'css/app.css?v=1.0.4', 'js/data.js?v=1.0.4', 'js/logic.js?v=1.0.4', 'js/app.js?v=1.0.4', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+var VERSION = 'padhai-v1.0.5';
+var SHELL = ['./', 'index.html', 'css/app.css?v=1.0.5', 'js/data.js?v=1.0.5', 'js/logic.js?v=1.0.5', 'js/app.js?v=1.0.5', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -67,8 +67,12 @@ self.addEventListener('periodicsync', function (e) {
 
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './#/today';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) if ('focus' in list[i]) return list[i].focus();
-    return self.clients.openWindow('./#/today');
+    for (var i = 0; i < list.length; i++) if ('focus' in list[i]) {
+      var c = list[i];
+      return c.focus().then(function (w) { return w && w.navigate ? w.navigate(url).catch(function () { return w; }) : w; });
+    }
+    return self.clients.openWindow(url);
   }));
 });

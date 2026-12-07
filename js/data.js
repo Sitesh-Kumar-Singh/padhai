@@ -238,6 +238,17 @@
   /* PYQ:END */
   var HIGH_MIN = 5;
 
+  /* Institute that set each GATE paper. Questions from papers set by the same institute as
+     EXAM_YEAR's paper get a star in the question list. */
+  var EXAM_YEAR = 2027;
+  var SETTER = {
+    2011: 'IIT Madras', 2012: 'IIT Delhi', 2013: 'IIT Bombay', 2014: 'IIT Kharagpur',
+    2015: 'IIT Kanpur', 2016: 'IISc Bangalore', 2017: 'IIT Roorkee', 2018: 'IIT Guwahati',
+    2019: 'IIT Madras', 2020: 'IIT Delhi', 2021: 'IIT Bombay', 2022: 'IIT Kharagpur',
+    2023: 'IIT Kanpur', 2024: 'IISc Bangalore', 2025: 'IIT Roorkee', 2026: 'IIT Guwahati',
+    2027: 'IIT Madras'
+  };
+
   function slug(s) {
     return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   }
@@ -263,7 +274,7 @@
       });
       sections.push(section);
     });
-    return { sections: sections, topics: topics, pyq: PYQ, highMin: HIGH_MIN };
+    return { sections: sections, topics: topics, pyq: PYQ, highMin: HIGH_MIN, examYear: EXAM_YEAR, setter: SETTER };
   }
 
   var SYLLABUS = build();

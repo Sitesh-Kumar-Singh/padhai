@@ -25,10 +25,12 @@
     today: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
     syllabus: '<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
     targets: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
-    mistakes: '<path d="M5 3h10l4 4v14H5z"/><path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/>', progress: '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>'
+    mistakes: '<path d="M5 3h10l4 4v14H5z"/><path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/>', progress: '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',
+    study: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'
   };
   var PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
-  var DOTS3 = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  function star(size) { return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>'; }
+  var DOTS3 ='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 
   function topics() { return L.allTopics(S, SYL); }
   function topicMap() { var m = {}; topics().forEach(function (t) { m[t.id] = t; }); return m; }
@@ -113,11 +115,11 @@
   // ---------- routing ----------
   function route() {
     var h = (location.hash || '').replace(/^#\/?/, '').split('/');
-    return { name: h[0] || 'today', arg: h.slice(1).map(decodeURIComponent).join('/') || null };
+    return { name: h[0] || 'study', arg: h.slice(1).map(decodeURIComponent).join('/') || null };
   }
   function go(path) { if (location.hash === '#/' + path) render(); else location.hash = '#/' + path; }
 
-  var TABS = [['today', 'Today'], ['syllabus', 'Syllabus'], ['targets', 'Targets'], ['mistakes', 'Mistakes'], ['progress', 'Progress']];
+  var TABS = [['study', 'Timer'], ['today', 'Today'], ['syllabus', 'Syllabus'], ['targets', 'Targets'], ['mistakes', 'Mistakes'], ['progress', 'Progress']];
   function nav(active) {
     return '<nav class="tabs" aria-label="Main"><div>' + TABS.map(function (t) {
       return '<a href="#/' + t[0] + '"' + (t[0] === active ? ' aria-current="page"' : '') + '>' + svg(I[t[0]], 22) + t[1] + '</a>';
@@ -133,10 +135,11 @@
     if (!S.setupDone && r.name !== 'setup') { location.replace('#/setup/welcome'); r = { name: 'setup', arg: 'welcome' }; }
     var V = VIEWS[r.name] || VIEWS.today;
     var html = V(r.arg);
-    var tab = { today: 'today', syllabus: 'syllabus', topic: 'syllabus', targets: 'targets', mistakes: 'mistakes', progress: 'progress', settings: 'today', checklist: 'today' }[r.name];
+    var tab = { study: 'study', today: 'today', syllabus: 'syllabus', topic: 'syllabus', targets: 'targets', mistakes: 'mistakes', progress: 'progress', settings: 'today', checklist: 'today' }[r.name];
     app.innerHTML = html + (tab ? nav(tab) : '');
     document.title = 'Padhai';
     if (r.name === 'focus') tickFocus();
+    if (r.name === 'study') tickWatch();
     var after = AFTER[r.name]; if (after) after(r.arg);
   }
   var AFTER = {};
@@ -359,18 +362,23 @@
     if (!P || !t) return;
     var rows = (P.topics[id] && P.topics[id].q) || [];
     var restart = { 2012: 0, 2013: 0 };
+    var setter = (SYL.setter || {})[SYL.examYear], starred = 0;
     var body = rows.map(function (r) {
       var y = r[0], qno = r[1], pg = r[2], kp = r[3], sp = r[4], src = P.src[y] || {};
+      var same = !!setter && SYL.setter[y] === setter;
+      if (same) starred++;
       var bt = y <= 2021 && !(y in restart) ? ' (BT part)' : '';
       var links = '<a class="chip teal" style="min-height:34px" href="' + pdfAt(src.p, pg) + '" target="_blank" rel="noopener">' + svg(I.arrow, 12, 2.5) + 'Paper</a>' +
         (kp ? '<a class="chip" style="min-height:34px" href="' + pdfAt(src.k || src.p, kp) + '" target="_blank" rel="noopener">Answer · p' + kp + '</a>' : '') +
         (sp && src.s ? '<a class="chip" style="min-height:34px" href="' + pdfAt(src.s, sp) + '" target="_blank" rel="noopener">Solution · p' + sp + '</a>' : '');
       return '<div class="stack" style="gap:6px;padding:10px 0;border-bottom:1px solid var(--line2)">' +
-        '<div class="row" style="gap:10px;align-items:baseline"><span class="bold" style="min-width:40px">' + y + '</span><span class="small">Question ' + qno + bt + ' on page ' + pg + '</span></div>' +
+        '<div class="row" style="gap:10px;align-items:baseline"><span class="bold" style="min-width:40px">' + y + '</span><span class="small grow">Question ' + qno + bt + ' on page ' + pg + '</span>' +
+          (same ? '<span class="chip amber" style="font-size:11px;padding:2px 7px;align-self:center" title="Set by ' + esc(setter) + '">' + star(12) + esc(setter) + '</span>' : '') + '</div>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap;padding-left:50px">' + links + '</div></div>';
     }).join('');
     sheet('Asked ' + t.asked + '× · ' + t.name,
       '<p class="tiny mut" style="margin:0">Opens the PDF. If it doesn’t jump to the page, scroll to it. ' + (rows.length < t.asked ? (t.asked - rows.length) + ' from years without a page list.' : '') + '</p>' +
+      (setter ? '<p class="tiny row" style="margin:0;gap:5px;color:var(--amber)">' + star(12) + (starred ? plural(starred, 'question') + ' from papers set by ' + esc(setter) + ', who set GATE ' + SYL.examYear + '.' : 'None from papers set by ' + esc(setter) + ', who set GATE ' + SYL.examYear + '.') + '</p>' : '') +
       '<div class="stack" style="gap:0;max-height:62vh;overflow:auto">' + (body || '<p class="empty">No questions listed.</p>') + '</div>');
   }
   function pyqInfoSheet() {
@@ -627,16 +635,17 @@
     document.getElementById('f-toggle').textContent = S.focus.runStart ? 'Pause' : el > 0 ? 'Resume' : 'Start';
     document.getElementById('f-stop').textContent = 'Stop & log ' + Math.floor(el / 60) + ' min';
   }
-  function logFocus(seconds) {
-    var f = S.focus, mins = Math.round(seconds / 60);
+  // Records a study session: a session (for best-hours stats) plus an hours log on the topic.
+  function logStudy(topicId, sectionId, seconds, start) {
+    var mins = Math.round(seconds / 60);
     if (mins >= 1) {
-      var start = f.sessionStart || (Date.now() - seconds * 1000);
-      S.sessions.push({ start: start, minutes: mins, topicId: f.topicId });
-      L.addLog(S, { date: today(), kind: 'hours', value: Math.round(mins / 60 * 100) / 100, topicId: f.topicId, sectionId: f.sectionId, source: 'focus' });
-      if (f.topicId && S.topics[f.topicId] && S.topics[f.topicId].status === 0) S.topics[f.topicId].status = 1;
+      S.sessions.push({ start: start || (Date.now() - seconds * 1000), minutes: mins, topicId: topicId });
+      L.addLog(S, { date: today(), kind: 'hours', value: Math.round(mins / 60 * 100) / 100, topicId: topicId, sectionId: sectionId, source: 'focus' });
+      if (topicId && S.topics[topicId] && S.topics[topicId].status === 0) S.topics[topicId].status = 1;
     }
     return mins;
   }
+  function logFocus(seconds) { var f = S.focus; return logStudy(f.topicId, f.sectionId, seconds, f.sessionStart); }
   function completeFocus(total) {
     var mins = logFocus(total);
     var keep = { topicId: S.focus.topicId, sectionId: S.focus.sectionId, label: S.focus.label };
@@ -647,7 +656,111 @@
     render();
     toast(mins + ' min logged. Take a short break.');
   }
-  setInterval(function () { if (S && S.focus && S.focus.runStart) tickFocus(); }, 1000);
+  setInterval(function () { if (S && S.focus && S.focus.runStart) tickFocus(); if (S && S.watch && S.watch.runStart) tickWatch(); }, 1000);
+
+  // ======================================================================
+  // STUDY TIMER (home screen): start studying first, say which topic when stopping
+  // ======================================================================
+  // S.watch = { runStart, elapsed, sessionStart }. Time comes from timestamps, so it keeps
+  // counting while the phone is locked or the app is closed.
+  function watchElapsed() { var w = S.watch; if (!w) return 0; return w.elapsed + (w.runStart ? (Date.now() - w.runStart) / 1000 : 0); }
+  function clockText(sec) {
+    sec = Math.floor(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0');
+  }
+  function durText(mins) { return mins < 60 ? mins + ' min' : Math.floor(mins / 60) + 'h' + (mins % 60 ? ' ' + (mins % 60) + 'm' : ''); }
+  function timeOfDay(ms) { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+  function viewStudy() {
+    var w = S.watch, el = watchElapsed(), d = today();
+    var done = S.sessions.filter(function (s) { return L.ymd(new Date(s.start)) === d; });
+    var total = done.reduce(function (a, s) { return a + s.minutes; }, 0);
+    var state = !w ? 'idle' : w.runStart ? 'run' : 'pause';
+    var btns = state === 'idle'
+      ? '<button class="btn primary big block" style="min-height:64px;border-radius:32px;font-size:19px" data-act="watchStart">' + PLAY + 'Start studying</button>'
+      : '<div class="grid2"><button class="btn outline big" style="min-height:60px;border-radius:30px" data-act="watchToggle">' + (state === 'run' ? 'Pause' : 'Resume') + '</button>' +
+        '<button class="btn primary big" style="min-height:60px;border-radius:30px" data-act="watchStop">Stop</button></div>';
+    var list = done.slice().reverse().map(function (s) {
+      return '<div class="line-row"><span class="grow small bold">' + esc(topicName(s.topicId) || 'Study session') + '</span><span class="small mut">' + timeOfDay(s.start) + ' · ' + durText(s.minutes) + '</span></div>';
+    }).join('');
+    return '<div class="screen"><div class="between"><span class="label">Study timer</span>' +
+      '<span class="small mut">Today <b style="color:var(--ink)">' + durText(total) + '</b></span></div>' +
+      '<div class="col" style="align-items:center;gap:6px;padding:48px 0 36px">' +
+      '<span id="w-clock" role="timer" class="display" style="font-size:72px;font-variant-numeric:tabular-nums;letter-spacing:-1px">' + clockText(el) + '</span>' +
+      '<span id="w-phase" class="small mut">' + (state === 'idle' ? 'Pick the topic when you stop' : state === 'run' ? 'Studying since ' + timeOfDay(w.sessionStart) : 'Paused') + '</span></div>' +
+      btns +
+      (list ? '<section class="card stack" style="margin-top:20px"><span class="label">Today’s sessions</span><div class="list">' + list + '</div></section>' : '') +
+      '</div>';
+  }
+  function tickWatch() {
+    if (route().name !== 'study') return;
+    var c = document.getElementById('w-clock'); if (c) c.textContent = clockText(watchElapsed());
+  }
+  // A notification while the timer runs, so she sees it outside the app. Tapping it opens the timer.
+  function timerNote() {
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
+    navigator.serviceWorker.getRegistration().then(function (r) {
+      if (!r) return;
+      return r.getNotifications({ tag: 'padhai-timer' }).then(function (ns) {
+        ns.forEach(function (n) { n.close(); });
+        var w = S.watch;
+        if (!w || Notification.permission !== 'granted') return;
+        var title = w.runStart ? 'Studying since ' + timeOfDay(w.sessionStart) : 'Timer paused at ' + clockText(watchElapsed());
+        return r.showNotification(title, { body: 'Tap to open the timer. Stop it to log the topic.', tag: 'padhai-timer', silent: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: './#/study' } });
+      });
+    }).catch(function () {});
+  }
+  function subjectOptions(secId, subId) {
+    return SYL.sections.map(function (s) {
+      return '<optgroup label="' + esc(s.short) + '">' + s.subjects.map(function (sub) {
+        var on = subId ? sub.id === subId : secId && sub.sectionId === secId && sub === s.subjects[0];
+        return '<option value="' + sub.id + '"' + (on ? ' selected' : '') + '>' + esc(sub.name) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+  }
+  function stopList(q) {
+    var list = topics(), qt = L.tokens(q || ''), hits, head = '';
+    if (qt.length) {
+      hits = list.filter(function (t) { var n = L.tokens(t.name + ' ' + t.keys + ' ' + secShort(t.sectionId)).join(' '); return qt.every(function (w) { return n.indexOf(w) >= 0; }); }).slice(0, 30);
+    } else {
+      // Recently studied first, then topics she is in the middle of.
+      var seen = {}, recent = [], map = topicMap();
+      for (var i = S.sessions.length - 1; i >= 0 && recent.length < 6; i--) {
+        var id = S.sessions[i].topicId;
+        if (id && !seen[id] && map[id]) { seen[id] = 1; recent.push(map[id]); }
+      }
+      hits = recent.concat(list.filter(function (t) { return t.status === 1 && !seen[t.id]; })).slice(0, 10);
+      head = hits.length ? '<span class="label" style="display:block;padding:4px 0">Recent</span>' : '';
+    }
+    var rows = hits.map(function (t) {
+      return '<button class="line-row" style="width:100%;text-align:left;min-height:52px" data-act="watchLog" data-id="' + esc(t.id) + '">' +
+        '<span class="grow col"><span class="bold">' + esc(t.name) + '</span><span class="tiny mut">' + esc(secShort(t.sectionId)) + ' · ' + esc((SYL.subjectById[t.subjectId] || {}).name || '') + '</span></span>' +
+        '<span class="icon-btn" style="color:var(--teal)">' + svg(I.check, 20, 2.5) + '</span></button>';
+    }).join('');
+    var add = '<button class="btn dashed block" style="margin-top:8px" data-act="watchNewTopic">' + svg(I.plus, 18, 2.5) + (q && q.trim() ? 'Add “' + esc(q.trim()) + '” as a new topic' : 'Add a new topic') + '</button>';
+    return head + (rows || (qt.length ? '<p class="empty">No topic matches “' + esc(q) + '”</p>' : '<p class="empty">Search for the topic you studied</p>')) + add;
+  }
+  function stopSheet() {
+    var mins = Math.round(watchElapsed() / 60);
+    sheet('What did you study?', '<p class="small mut" style="margin:0">' + durText(mins) + ' to log. Pick the topic or add a new one.</p>' +
+      '<label class="row field" style="background:#fff">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 18) +
+      '<input id="stop-q" data-on="stopSearch" class="grow" style="border:0;outline:0;background:transparent;min-height:44px" placeholder="Search topics" aria-label="Search topics" autocomplete="off"></label>' +
+      '<div id="stop-list" class="col">' + stopList('') + '</div>' +
+      '<button class="btn" style="color:#B93A3A" data-act="watchDiscard">Discard this session</button>');
+  }
+  function newTopicSheet(name) {
+    sheet('New topic', '<label class="field-label" for="n-name">Topic</label><input id="n-name" class="field" autocomplete="off" value="' + esc(name || '') + '"' + (name ? '' : ' autofocus') + '>' +
+      '<label class="field-label" for="n-sub">Which chapter is it in?</label><select id="n-sub" class="field"' + (name ? ' autofocus' : '') + '><option value="">Choose a chapter</option>' + subjectOptions() + '</select>' +
+      '<button class="btn primary big" data-act="watchSaveTopic">Add topic &amp; log ' + durText(Math.round(watchElapsed() / 60)) + '</button>' +
+      '<button class="btn" data-act="watchStop">Back to the list</button>');
+  }
+  function finishWatch(topicId) {
+    var w = S.watch, t = topicMap()[topicId];
+    if (!w || !t) return;
+    var mins = logStudy(t.id, t.sectionId, watchElapsed(), w.sessionStart);
+    S.watch = null; save(); closeSheet(); timerNote(); render();
+    toast(durText(mins) + ' logged to ' + t.name);
+  }
 
   // ======================================================================
   // SETTINGS & CHECKLIST
@@ -695,7 +808,7 @@
 
   var VIEWS = {
     today: viewToday, syllabus: viewSyllabus, topic: viewTopic, targets: viewTargets, mistakes: viewMistakes, progress: viewProgress,
-    focus: viewFocus, settings: viewSettings, checklist: viewChecklist,
+    study: viewStudy, focus: viewFocus, settings: viewSettings, checklist: viewChecklist,
     setup: function (a) { return a === 'covered' ? setupCovered() : a === 'rate' ? setupRate() : setupWelcome(); }
   };
 
@@ -755,7 +868,7 @@
       '<input type="hidden" id="q-topic" value="' + esc(topicId || '') + '"><button class="btn primary big" data-act="savePyq">Save</button>');
   }
   function addTopicSheet(secId) {
-    var opts = SYL.sections.map(function (s) { return '<optgroup label="' + esc(s.short) + '">' + s.subjects.map(function (sub) { return '<option value="' + sub.id + '"' + (secId && sub.sectionId === secId && sub === s.subjects[0] ? ' selected' : '') + '>' + esc(sub.name) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+    var opts = subjectOptions(secId);
     sheet('Add topic', '<label class="field-label" for="a-name">Topic</label><input id="a-name" class="field" autocomplete="off" autofocus>' +
       '<label class="field-label" for="a-sub">Under</label><select id="a-sub" class="field">' + opts + '</select><button class="btn primary big" data-act="saveTopic">Add</button>');
   }
@@ -1017,6 +1130,39 @@
       else { f.runStart = Date.now(); if (!f.sessionStart) f.sessionStart = Date.now(); if ('Notification' in window && Notification.permission === 'default' && S.settings.reminderOn) Notification.requestPermission(); }
       save(); tickFocus();
     },
+    watchStart: function () {
+      S.watch = { runStart: Date.now(), elapsed: 0, sessionStart: Date.now() };
+      save(); render();
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(timerNote).catch(function () {});
+      else timerNote();
+    },
+    watchToggle: function () {
+      var w = S.watch; if (!w) return;
+      if (w.runStart) { w.elapsed += (Date.now() - w.runStart) / 1000; w.runStart = null; }
+      else w.runStart = Date.now();
+      save(); render(); timerNote();
+    },
+    watchStop: function () {
+      var w = S.watch; if (!w) return;
+      if (w.runStart) { w.elapsed += (Date.now() - w.runStart) / 1000; w.runStart = null; save(); render(); timerNote(); }
+      if (w.elapsed < 60) { S.watch = null; save(); render(); timerNote(); toast('Under a minute, so nothing was logged'); return; }
+      stopSheet();
+    },
+    watchLog: function (el) { finishWatch(el.dataset.id); },
+    watchNewTopic: function () { var q = document.getElementById('stop-q'); newTopicSheet(q ? q.value.trim() : ''); },
+    watchSaveTopic: function () {
+      var root = document.getElementById('sheet'), name = val(root, 'n-name').trim(), sub = SYL.subjectById[val(root, 'n-sub')];
+      if (!name) { root.querySelector('#n-name').focus(); return; }
+      if (!sub) { root.querySelector('#n-sub').focus(); toast('Choose the chapter'); return; }
+      var id = 'c-' + L.uid('');
+      S.custom.push({ id: id, name: name, sectionId: sub.sectionId, subjectId: sub.id, custom: true, keys: '' });
+      S.topics[id] = { status: 0, conf: 0, rev: 0, learnedOn: null, due: null, pyq: 0, high: false, notes: '' };
+      finishWatch(id);
+    },
+    watchDiscard: function () {
+      snap(); S.watch = null; save(); closeSheet(); timerNote(); render();
+      toast('Session discarded', true);
+    },
     focusStop: function () {
       var el = focusElapsed(), mins = logFocus(el);
       S.focus = null; save(); go('today');
@@ -1059,6 +1205,7 @@
 
   var ON = {
     pickSearch: function (el) { document.getElementById('pick-list').innerHTML = pickList(el.value); },
+    stopSearch: function (el) { document.getElementById('stop-list').innerHTML = stopList(el.value); },
     covSearch: function (el) { covState().q = el.value; document.getElementById('cov-list').innerHTML = covList(); },
     covToggle: function (el) {
       var c = covState(); if (el.checked) c.sel[el.dataset.id] = 1; else delete c.sel[el.dataset.id];
@@ -1104,11 +1251,11 @@
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (el.id === 'log') { ui.logText = el.value; return; }
-    if (el.dataset && el.dataset.on && (el.dataset.on === 'covSearch' || el.dataset.on === 'notes' || el.dataset.on === 'pickSearch')) ON[el.dataset.on](el);
+    if (el.dataset && el.dataset.on && (el.dataset.on === 'covSearch' || el.dataset.on === 'notes' || el.dataset.on === 'pickSearch' || el.dataset.on === 'stopSearch')) ON[el.dataset.on](el);
   });
   document.addEventListener('change', function (e) {
     var el = e.target;
-    if (el.dataset && el.dataset.on && ON[el.dataset.on] && el.dataset.on !== 'covSearch' && el.dataset.on !== 'notes' && el.dataset.on !== 'pickSearch') ON[el.dataset.on](el);
+    if (el.dataset && el.dataset.on && ON[el.dataset.on] && el.dataset.on !== 'covSearch' && el.dataset.on !== 'notes' && el.dataset.on !== 'pickSearch' && el.dataset.on !== 'stopSearch') ON[el.dataset.on](el);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSheet();
@@ -1157,6 +1304,8 @@
 
   // ---------- start ----------
   load();
+  // Opening the app lands on the study timer.
+  if (!location.hash || location.hash === '#/' || location.hash === '#/today') history.replaceState(null, '', '#/study');
   window.addEventListener('hashchange', render);
   render();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});

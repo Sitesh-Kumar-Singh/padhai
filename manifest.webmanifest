@@ -2,7 +2,7 @@
   "name": "Padhai: GATE BT planner",
   "short_name": "Padhai",
   "description": "Syllabus tracker, revision schedule, mistakes, mocks and focus timer for GATE Biotechnology.",
-  "start_url": "./#/today",
+  "start_url": "./#/study",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
