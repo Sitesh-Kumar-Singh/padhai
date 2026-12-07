@@ -17,13 +17,16 @@ A free, private study planner for GATE 2027 Biotechnology. It works offline, nee
 
 ```
 index.html             app shell
-app.css                styles
-data.js                GATE 2027 BT syllabus (topics, parser keywords, starting high-weight guesses)
-logic.js               planner, revision schedule, parser, stats (no DOM)
-app.js                 screens and storage
-sw.js                  offline cache + daily reminder
 manifest.webmanifest   install info
-icon-*.png             app icons
+sw.js                  offline cache + daily reminder (must stay at the root so it controls the whole site)
+css/
+  app.css              styles
+js/
+  data.js              GATE 2027 BT syllabus (topics, parser keywords, starting high-weight guesses)
+  logic.js             planner, revision schedule, parser, stats (no DOM)
+  app.js               screens and storage
+icons/
+  icon-*.png           app icons
 logic.test.js          node logic.test.js
 ```
 

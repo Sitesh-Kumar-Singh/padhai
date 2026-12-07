@@ -1125,7 +1125,7 @@
   // ---------- reminders ----------
   function notify(title, body) {
     if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
-    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png' }); }).catch(function () {});
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(title, { body: body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' }); }).catch(function () {});
   }
   function enableReminder() {
     if (!('Notification' in window)) { toast('Use the calendar alert on this phone'); return; }

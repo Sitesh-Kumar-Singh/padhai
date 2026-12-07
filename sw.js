@@ -1,7 +1,7 @@
 /* Padhai service worker: offline app shell + daily reminder.
    Bump VERSION (and the ?v= in index.html) whenever any file changes so phones pick up the update. */
-var VERSION = 'padhai-v1.0.3';
-var SHELL = ['./', 'index.html', 'app.css?v=1.0.3', 'data.js?v=1.0.3', 'logic.js?v=1.0.3', 'app.js?v=1.0.3', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var VERSION = 'padhai-v1.0.4';
+var SHELL = ['./', 'index.html', 'css/app.css?v=1.0.4', 'js/data.js?v=1.0.4', 'js/logic.js?v=1.0.4', 'js/app.js?v=1.0.4', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -58,7 +58,7 @@ self.addEventListener('periodicsync', function (e) {
       return c.match('last-shown').then(function (r) { return r ? r.text() : ''; }).then(function (last) {
         if (last === todayStr()) return;
         var title = cfg.days > 0 ? cfg.days + ' days to GATE' : 'Padhai';
-        return self.registration.showNotification(title, { body: cfg.body || 'Your study plan is ready', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'padhai-daily' })
+        return self.registration.showNotification(title, { body: cfg.body || 'Your study plan is ready', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'padhai-daily' })
           .then(function () { return c.put('last-shown', new Response(todayStr())); });
       });
     });
