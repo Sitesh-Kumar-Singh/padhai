@@ -710,7 +710,13 @@
   // A motivation line every 30 minutes of study (pauses don't count). If the phone froze the app,
   // the missed line shows once, as soon as she is back.
   var QUOTE_EVERY = 30 * 60;
-  function quoteCard(q) { return q ? '<div class="card amber" style="margin-top:20px;font-size:15px;line-height:1.5;text-align:center">' + esc(q) + '</div>' : ''; }
+  // A shayari carries its own line breaks; a plain line has none.
+  function quoteCard(q) {
+    if (!q) return '';
+    var poem = q.indexOf('\n') >= 0;
+    return '<div class="card amber" style="margin-top:20px;font-size:' + (poem ? '16px;line-height:1.75' : '15px;line-height:1.5') +
+      ';text-align:center' + (poem ? ';font-style:italic' : '') + '">' + esc(q).replace(/\n/g, '<br>') + '</div>';
+  }
   // Reads the line aloud with the phone's own voice. Only works while the app is on screen.
   function speakQuote(text) {
     if (!S.settings.speakQuotes || !('speechSynthesis' in window)) return;
@@ -732,7 +738,7 @@
     var title = durText(n * 30) + ' studied, ' + QUOTES.name + '!';
     var mins = n * 30, h = Math.floor(mins / 60), m = mins % 60;
     var said = (h ? h + (h > 1 ? ' hours' : ' hour') : '') + (h && m ? ' ' : '') + (m ? m + ' minutes' : '') + ' done. ';
-    if (!document.hidden) speakQuote(said + q.text);
+    if (!document.hidden) speakQuote(said + q.text.replace(/\n/g, ', ')); // a comma makes the voice pause between the lines of a shayari
     if (document.hidden) {
       if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
         navigator.serviceWorker.getRegistration().then(function (r) {
@@ -741,7 +747,7 @@
       }
     } else if (route().name === 'study') {
       var el = document.getElementById('w-quote'); if (el) el.innerHTML = quoteCard(q.text);
-    } else toast(q.text);
+    } else toast(q.text.replace(/\n/g, ' '));
   }
   // A notification while the timer runs, so she sees it outside the app. Tapping it opens the timer.
   function timerNote() {
@@ -1404,7 +1410,7 @@
       var k = el.dataset.k; S.settings[k] = !S.settings[k];
       if (k === 'finalWeeksOn') delete S.plans[today()];
       if (k === 'reminderOn' && S.settings.reminderOn) enableReminder();
-      if (k === 'speakQuotes' && S.settings.speakQuotes && window.QUOTES) speakQuote(QUOTES.pick(-1).text);
+      if (k === 'speakQuotes' && S.settings.speakQuotes && window.QUOTES) speakQuote(QUOTES.pick(-1).text.replace(/\n/g, ', '));
       if (k === 'speakQuotes' && !S.settings.speakQuotes && 'speechSynthesis' in window) speechSynthesis.cancel();
       el.setAttribute('aria-checked', S.settings[k]); save();
     },
