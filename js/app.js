@@ -26,7 +26,8 @@
     syllabus: '<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
     targets: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     mistakes: '<path d="M5 3h10l4 4v14H5z"/><path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/>', progress: '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',
-    study: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'
+    study: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+    cards: '<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>'
   };
   var PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   function star(size) { return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36 6.3 20.36l1.09-6.35-4.62-4.5 6.38-.93z"/></svg>'; }
@@ -119,7 +120,7 @@
   }
   function go(path) { if (location.hash === '#/' + path) render(); else location.hash = '#/' + path; }
 
-  var TABS = [['study', 'Timer'], ['today', 'Today'], ['syllabus', 'Syllabus'], ['targets', 'Targets'], ['mistakes', 'Mistakes'], ['progress', 'Progress']];
+  var TABS = [['study', 'Timer'], ['today', 'Today'], ['cards', 'Cards'], ['syllabus', 'Syllabus'], ['targets', 'Targets'], ['mistakes', 'Mistakes'], ['progress', 'Progress']];
   function nav(active) {
     return '<nav class="tabs" aria-label="Main"><div>' + TABS.map(function (t) {
       return '<a href="#/' + t[0] + '"' + (t[0] === active ? ' aria-current="page"' : '') + '>' + svg(I[t[0]], 22) + t[1] + '</a>';
@@ -132,10 +133,11 @@
   function render() {
     closeSheet();
     var r = route();
+    if (!(r.name === 'cards' && r.arg === 'review')) ui.rv = null;
     if (!S.setupDone && r.name !== 'setup') { location.replace('#/setup/welcome'); r = { name: 'setup', arg: 'welcome' }; }
     var V = VIEWS[r.name] || VIEWS.today;
     var html = V(r.arg);
-    var tab = { study: 'study', today: 'today', syllabus: 'syllabus', topic: 'syllabus', targets: 'targets', mistakes: 'mistakes', progress: 'progress', settings: 'today', checklist: 'today' }[r.name];
+    var tab = r.name === 'cards' && r.arg === 'review' ? null : { study: 'study', today: 'today', cards: 'cards', syllabus: 'syllabus', topic: 'syllabus', targets: 'targets', mistakes: 'mistakes', progress: 'progress', settings: 'today', checklist: 'today' }[r.name];
     app.innerHTML = html + (tab ? nav(tab) : '');
     document.title = 'Padhai';
     if (r.name === 'focus') tickFocus();
@@ -279,6 +281,12 @@
         : '<a class="icon-btn" style="color:var(--teal)" href="' + start + '" aria-label="Start focus timer: ' + esc(label) + '">' + PLAY + '</a>') + '</div>';
   }
 
+  function cardsLink() {
+    var q = cardQueue(), n = q.due.length + q.fresh.length;
+    if (!n) return '';
+    return '<a class="card between link" href="#/cards/review" style="color:var(--ink)"><span class="row" style="gap:12px">' + svg(I.cards, 22) +
+      '<span class="col"><span class="bold">Flashcards</span><span class="small mut">' + q.due.length + ' due · ' + q.fresh.length + ' new</span></span></span><span class="chip teal">Review ' + n + '</span></a>';
+  }
   function viewToday() {
     var d = today(), st = S.settings;
     var list = topics(), stt = L.stats(list);
@@ -312,6 +320,7 @@
       (st.bestHoursPlan && bh.ready && plan.some(function (p) { return p.kind === 'new'; }) ? '<span class="row tiny mut" style="gap:5px;padding:4px 0">' + svg(I.sun, 14) + 'New topics fit best ' + L.windowLabel(bh.start, bh.end) + '</span>' : '') +
       (plan.length ? plan.map(function (p) { return planRow(p, d); }).join('') : '<p class="empty">Nothing planned yet.</p>') +
       '<button class="btn dashed block" style="margin:8px 6px 0 0;width:calc(100% - 6px)" data-act="planPick">+ Add topic</button></section>' +
+      cardsLink() +
       logCard() +
       (weak.length ? '<section class="card stack" style="gap:4px"><div class="between"><h2 class="sub">Weak spots</h2><a class="small bold" style="min-height:44px;display:flex;align-items:center" href="#/progress">All</a></div>' +
         weak.map(function (w) { return '<a class="line-row link" style="min-height:44px" href="#/topic/' + encodeURIComponent(w.id) + '"><span class="grow bold">' + esc(w.name) + '</span><span class="chip amber">' + esc(w.why) + '</span></a>'; }).join('') + '</section>' : '') +
@@ -472,6 +481,7 @@
       '<div class="seg" role="group" aria-label="Status">' + seg + '</div>' +
       '<div class="card between" style="padding:4px 6px 4px 14px"><span class="small bold">Confidence</span>' + dotsHtml(id, t.conf) + '</div>' +
       '<section class="card stack-10" style="gap:12px"><h2 class="sub">Revisions</h2>' + revTimeline(t) + revBtn + '</section>' +
+      '<a class="card between link" href="#/cards/topic/' + encodeURIComponent(id) + '" style="color:var(--ink)"><span class="row" style="gap:12px">' + svg(I.cards, 20) + '<span class="bold">Flashcards</span></span><span class="row small mut" style="gap:4px">' + plural(cardsOf(id).length, 'card') + svg(I.chev, 18, 2.5) + '</span></a>' +
       '<div class="grid2"><a class="btn primary big" href="#/focus/' + encodeURIComponent(id) + '">' + PLAY + 'Start focus</a>' + todayBtn(id) + '</div>' +
       '<section class="card stack"><h2 class="sub"><label for="notes">Notes &amp; formulas</label></h2><textarea id="notes" class="field" rows="5" data-on="notes" data-id="' + esc(id) + '" placeholder="Formulas, key points, tricks to remember" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6">' + esc(t.notes) + '</textarea></section>' +
       '<section class="card stack" style="gap:4px"><div class="between"><h2 class="sub">Mistakes</h2><button class="small bold" style="color:var(--teal);min-height:40px" data-act="addMistake" data-id="' + esc(id) + '">+ Log</button></div>' +
@@ -818,7 +828,7 @@
     var notif = 'Notification' in window ? Notification.permission : 'unsupported';
     return '<div class="screen"><div class="row" style="gap:4px"><a class="icon-btn" style="margin-left:-10px" href="#/today" aria-label="Back to Today">' + svg(I.back, 22, 2.5) + '</a><h1 class="title" style="font-size:28px">Settings</h1></div>' +
       '<span class="label">Exam</span><div class="card tight">' + setRow('Paper', '<span class="mut">Biotechnology (BT)</span>') + setRow('Exam date', dateInput('examDate', 'Exam date'), null, true) + '</div>' +
-      '<span class="label">Plan</span><div class="card tight">' + setRow('Daily goal', stepper('dailyGoal', 1, 14, 'h')) + setRow('PYQs a day', stepper('pyqPerDay', 0, 100, '')) +
+      '<span class="label">Plan</span><div class="card tight">' + setRow('Daily goal', stepper('dailyGoal', 1, 14, 'h')) + setRow('PYQs a day', stepper('pyqPerDay', 0, 100, '')) + setRow('New flashcards a day', stepper('newCards', 0, 100, '')) +
       setRow('Focus session', stepper('focusMinutes', 10, 90, 'min')) + setRow('Finish syllabus by', dateInput('finishBy', 'Finish syllabus by')) +
       setRow('Final weeks mode', sw('finalWeeksOn', 'Final weeks mode'), 'Revision &amp; mocks only') + setRow('Final weeks start', dateInput('finalWeeksFrom', 'Final weeks start')) +
       setRow('Read quotes aloud', sw('speakQuotes', 'Read quotes aloud'), 'Every 30 min on the study timer, while the app is open') +
@@ -844,9 +854,162 @@
       }).join('') + '</div><button class="btn dashed" data-act="checkAdd">+ Add item</button></div>';
   }
 
+  // ======================================================================
+  // FLASHCARDS
+  // Built-in cards live in js/cards/*.js as DECK[topicId] = [[front, back], ...]; a card's id is
+  // topicId#index, so new cards are added at the end of a topic. Her own cards are in S.myCards.
+  // Schedule per card in S.cards[id] = { iv (days), due, n (reviews), lapse }.
+  // ======================================================================
+  var DECK = window.DECK || {};
+  function fmtCard(s) {
+    return esc(s).replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^}]*)\}/g, '<sub>$1</sub>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  }
+  function cardsOf(topicId) {
+    var out = (DECK[topicId] || []).map(function (c, i) { return { id: topicId + '#' + i, topicId: topicId, f: c[0], b: c[1] }; });
+    S.myCards.forEach(function (c) { if (c.topicId === topicId) out.push({ id: c.id, topicId: topicId, f: c.f, b: c.b, mine: true }); });
+    return out;
+  }
+  function cardsFor(list) { var out = []; list.forEach(function (t) { out = out.concat(cardsOf(t.id)); }); return out; }
+  function cardById(id) {
+    var h = id.lastIndexOf('#');
+    if (h < 0) { var m = S.myCards.filter(function (c) { return c.id === id; })[0]; return m ? { id: m.id, topicId: m.topicId, f: m.f, b: m.b, mine: true } : null; }
+    var tid = id.slice(0, h), c = (DECK[tid] || [])[+id.slice(h + 1)];
+    return c && topicMap()[tid] ? { id: id, topicId: tid, f: c[0], b: c[1] } : null;
+  }
+  function cardDay() { var d = today(); if (!S.cardDay || S.cardDay.date !== d) S.cardDay = { date: d, fresh: 0, done: 0 }; return S.cardDay; }
+  // Today's review: cards due, then new ones. New cards come from topics she has studied first,
+  // then high-weight topics, then the rest in syllabus order.
+  function cardQueue() {
+    var d = today(), due = [], fresh = [];
+    var list = topics(), rank = {};
+    list.forEach(function (t) { rank[t.id] = t.status === 2 ? 0 : t.status === 1 ? 1 : t.high ? 2 : 3; });
+    cardsFor(list).forEach(function (c, i) {
+      var st = S.cards[c.id];
+      c.k = i;
+      if (st) { if (st.due <= d) due.push(c); } else fresh.push(c);
+    });
+    due.sort(function (a, b) { var x = S.cards[a.id].due, y = S.cards[b.id].due; return x < y ? -1 : x > y ? 1 : a.k - b.k; });
+    fresh.sort(function (a, b) { return rank[a.topicId] - rank[b.topicId] || a.k - b.k; });
+    var room = Math.max(0, (S.settings.newCards || 0) - cardDay().fresh);
+    return { due: due, fresh: fresh.slice(0, room) };
+  }
+  // Again: see it again today. Good / Easy: wait longer each time (1, 3, 8, 20 days ... or 4, 14, 49).
+  function nextIv(st, g) {
+    if (g === 0) return 0;
+    var iv = st && st.iv ? st.iv : 0;
+    return Math.min(120, iv ? Math.round(iv * (g === 2 ? 3.5 : 2.5)) : g === 2 ? 4 : 1);
+  }
+  function gradeCard(id, g) {
+    var d = today(), day = cardDay(), st = S.cards[id];
+    if (!st) { st = S.cards[id] = { iv: 0, due: d, n: 0, lapse: 0 }; day.fresh++; }
+    st.iv = nextIv(st, g);
+    st.n++; if (g === 0) st.lapse++;
+    var due = L.addDays(d, st.iv), last = L.addDays(S.settings.examDate, -1);
+    st.due = st.iv && due > last && last > d ? last : due;
+    day.done++;
+  }
+  function ivText(n) { return n === 0 ? 'Today' : n === 1 ? '1 day' : n < 30 ? n + ' days' : Math.round(n / 30) + ' mo'; }
+  function cardBody(c, open, num) {
+    return '<div class="fc-f">' + (num ? '<span class="tiny mut bold" style="margin-right:6px">' + num + '</span>' : '') + fmtCard(c.f) + '</div>' +
+      '<div class="fc-b"' + (open ? '' : ' hidden') + '>' + fmtCard(c.b) + '</div>';
+  }
+
+  function viewCards(arg) {
+    if (arg === 'review') return viewReview();
+    var m = /^(topic|sub)\/(.+)$/.exec(arg || '');
+    if (m) return viewCardList(m[1], m[2]);
+    var q = cardQueue(), n = q.due.length + q.fresh.length, day = cardDay();
+    var list = topics(), all = cardsFor(list), seen = all.filter(function (c) { return S.cards[c.id]; }).length;
+    var pct = all.length ? Math.round(seen / all.length * 100) : 0;
+    var top = n
+      ? '<section class="card dark stack" style="gap:12px"><span class="label" style="color:var(--mint)">Today’s review</span>' +
+        '<div class="row" style="align-items:baseline;gap:10px"><span class="display" style="font-size:48px">' + n + '</span><span>' + (n === 1 ? 'card' : 'cards') + ' · ' + q.due.length + ' due, ' + q.fresh.length + ' new</span></div>' +
+        '<a class="btn primary big" href="#/cards/review">' + PLAY + 'Start review</a></section>'
+      : '<section class="card stack" style="gap:6px"><span class="row bold" style="gap:8px;color:var(--teal)">' + svg(I.check, 20, 3) + 'Today’s review is done</span><span class="small mut">' +
+        (day.done ? plural(day.done, 'card') + ' reviewed today. ' : '') + 'More cards tomorrow, or revise a chapter below.</span></section>';
+    var secs = SYL.sections.map(function (s) {
+      var rows = s.subjects.map(function (sub) {
+        var ts = list.filter(function (t) { return t.subjectId === sub.id; }), cs = cardsFor(ts);
+        if (!cs.length) return '';
+        var done = cs.filter(function (c) { return S.cards[c.id]; }).length;
+        return '<a class="line-row link" href="#/cards/sub/' + encodeURIComponent(sub.id) + '"><span class="grow col"><span class="bold">' + esc(sub.name) + '</span>' +
+          '<span class="tiny mut">' + plural(cs.length, 'card') + (done ? ' · ' + done + ' started' : '') + '</span></span>' + svg(I.chev, 18, 2.5) + '</a>';
+      }).join('');
+      return rows ? '<span class="label" style="margin-top:6px">' + esc(s.short) + '</span><div class="card list">' + rows + '</div>' : '';
+    }).join('');
+    return '<div class="screen"><div class="between"><h1 class="title">Flashcards</h1>' +
+      '<button class="icon-btn filled" data-act="addCard" aria-label="Add your own card">' + svg(I.plus, 20, 2.5) + '</button></div>' +
+      top +
+      '<div class="stack" style="gap:6px"><div class="between small"><span class="mut">Cards started</span><span class="bold">' + seen + ' / ' + all.length + '</span></div><span class="bar thin"><i style="width:' + pct + '%"></i></span></div>' +
+      '<div class="stack" style="gap:4px"><h2 class="sub" style="margin-top:6px">Revise a chapter</h2><span class="small mut">All cards of a chapter on one page, for quick one-shot revision.</span></div>' +
+      secs + '</div>';
+  }
+
+  function viewCardList(kind, id) {
+    var tm = topicMap(), ts, title, back, sub;
+    if (kind === 'topic') { if (!tm[id]) return '<div class="screen">' + backBar('#/cards', 'Back to flashcards') + '<p class="empty">This topic was removed.</p></div>'; ts = [tm[id]]; title = tm[id].name; back = '#/topic/' + encodeURIComponent(id); sub = SYL.subjectById[tm[id].subjectId]; }
+    else { sub = SYL.subjectById[id]; ts = topics().filter(function (t) { return t.subjectId === id; }); title = sub ? sub.name : 'Chapter'; back = '#/cards'; }
+    var hide = !!ui.cardsHide, n = 0;
+    var body = ts.map(function (t) {
+      var cs = cardsOf(t.id);
+      var items = cs.map(function (c) {
+        n++;
+        return '<div class="card fc' + (hide ? ' fc-hide' : '') + '" data-act="cardFlip" role="button" tabindex="0" aria-label="Card ' + n + (hide ? ', tap to show the answer' : '') + '">' + cardBody(c, !hide, n) +
+          (c.mine ? '<div class="row" style="justify-content:flex-end;gap:2px;margin:-4px -8px -8px 0"><span class="tiny mut grow">Your card</span>' +
+            '<button class="icon-btn" style="width:36px;height:36px;color:var(--mut)" data-act="editCard" data-id="' + esc(c.id) + '" aria-label="Edit card">' + svg(I.edit, 16) + '</button>' +
+            '<button class="icon-btn" style="width:36px;height:36px;color:#B93A3A" data-act="deleteCard" data-id="' + esc(c.id) + '" aria-label="Delete card">' + svg(I.trash, 16) + '</button></div>' : '') + '</div>';
+      }).join('');
+      return (kind === 'sub' ? '<div class="between" style="margin-top:8px"><h2 class="sub">' + esc(t.name) + '</h2><a class="small bold" style="min-height:40px;display:flex;align-items:center" href="#/topic/' + encodeURIComponent(t.id) + '">Topic</a></div>' : '') +
+        (items || '<p class="small mut" style="margin:0">No cards yet.</p>');
+    }).join('');
+    return '<div class="screen">' + backBar(back, kind === 'topic' ? 'Back to topic' : 'Back to flashcards',
+        '<button class="pill-btn' + (hide ? ' on' : '') + '" data-act="cardsHide" aria-pressed="' + hide + '">' + (hide ? 'Answers hidden' : 'Hide answers') + '</button>') +
+      '<div class="stack" style="gap:4px">' + (sub && kind === 'topic' ? '<span class="small mut">' + esc(sub.name) + '</span>' : '') + '<h1 class="title">' + esc(title) + '</h1><span class="small mut">' + plural(n, 'card') + (hide ? ' · tap a card to see its answer' : '') + '</span></div>' +
+      (n ? '<div class="grid2"><button class="btn primary" data-act="cardsTest" data-kind="' + kind + '" data-id="' + esc(id) + '">' + PLAY + 'Test me</button>' : '<div class="grid2">') +
+      '<button class="btn ghost" data-act="addCard" data-id="' + esc(kind === 'topic' ? id : '') + '">' + svg(I.plus, 18, 2.5) + 'Add card</button></div>' +
+      body + '</div>';
+  }
+
+  function viewReview() {
+    var r = ui.rv;
+    if (!r) { var q = cardQueue(); r = ui.rv = { q: q.due.concat(q.fresh).map(function (c) { return c.id; }), i: 0, show: false, back: '#/cards', good: 0 }; }
+    while (r.i < r.q.length && !cardById(r.q[r.i])) r.i++;
+    var head = '<div class="between"><a class="icon-btn" style="margin-left:-10px" href="' + r.back + '" aria-label="Close review">' + svg(I.close, 22, 2.5) + '</a>' +
+      '<span class="small mut bold">' + Math.min(r.i + 1, r.q.length) + ' / ' + r.q.length + '</span></div>' +
+      '<div class="bar thin"><i style="width:' + (r.q.length ? Math.round(r.i / r.q.length * 100) : 100) + '%"></i></div>';
+    if (r.i >= r.q.length) {
+      return '<div class="screen no-nav">' + head + '<div class="col" style="align-items:center;gap:10px;padding:56px 0 24px;text-align:center">' +
+        '<span style="width:64px;height:64px;border-radius:32px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center">' + svg(I.check, 32, 3) + '</span>' +
+        '<h1 class="title">' + (r.q.length ? 'Well done, ' + esc(window.QUOTES ? QUOTES.name : '') + '!' : 'Nothing to review') + '</h1>' +
+        '<span class="mut">' + (r.q.length ? plural(cardDay().done, 'card') + ' reviewed today.' : 'No cards are due right now.') + '</span></div>' +
+        '<a class="btn primary big block" href="' + r.back + '">Done</a></div>';
+    }
+    var c = cardById(r.q[r.i]), st = S.cards[c.id], t = topicMap()[c.topicId];
+    var g = [['Again', 0, 'red'], ['Good', 1, ''], ['Easy', 2, '']].map(function (x) {
+      return '<button class="btn ' + (x[1] === 1 ? 'primary' : 'ghost') + '" style="flex-direction:column;gap:0;min-height:58px' + (x[1] === 0 ? ';color:#B93A3A' : '') + '" data-act="grade" data-g="' + x[1] + '">' + x[0] +
+        '<span class="tiny" style="font-weight:500;opacity:.85">' + ivText(nextIv(st, x[1])) + '</span></button>';
+    }).join('');
+    return '<div class="screen no-nav">' + head +
+      '<span class="row small mut" style="gap:6px">' + (st ? '' : '<span class="chip teal">New</span>') + esc(t ? t.name : '') + '</span>' +
+      '<div class="card fc fc-big" data-act="cardShow" role="button" tabindex="0" aria-label="' + (r.show ? 'Card' : 'Show answer') + '">' + cardBody(c, r.show) +
+      (r.show ? '' : '<span class="small mut" style="display:block;margin-top:18px">Tap to see the answer</span>') + '</div>' +
+      '<div class="bottom-bar"><div>' + (r.show ? '<div class="grid3">' + g + '</div>' : '<button class="btn primary big block" data-act="cardShow">Show answer</button>') + '</div></div></div>';
+  }
+
+  function cardSheet(topicId, cardId) {
+    var c = cardId ? S.myCards.filter(function (x) { return x.id === cardId; })[0] : null;
+    sheet(c ? 'Edit card' : 'New card',
+      '<label class="field-label" for="c-topic">Topic</label><select id="c-topic" class="field">' + topicOptions(c ? c.topicId : topicId || '', false) + '</select>' +
+      '<label class="field-label" for="c-f">Front: question or formula name</label><textarea id="c-f" class="field" rows="3" placeholder="e.g. Monod equation" autofocus>' + esc(c ? c.f : '') + '</textarea>' +
+      '<label class="field-label" for="c-b">Back: answer</label><textarea id="c-b" class="field" rows="4" placeholder="e.g. μ = μ_{max}·S / (K_{s} + S)">' + esc(c ? c.b : '') + '</textarea>' +
+      '<span class="tiny mut">Write x^{2} for a power and C_{O2} for a subscript.</span>' +
+      '<button class="btn primary big" data-act="saveCard" data-id="' + esc(cardId || '') + '">Save</button>');
+  }
+
   var VIEWS = {
     today: viewToday, syllabus: viewSyllabus, topic: viewTopic, targets: viewTargets, mistakes: viewMistakes, progress: viewProgress,
-    study: viewStudy, focus: viewFocus, settings: viewSettings, checklist: viewChecklist,
+    study: viewStudy, cards: viewCards, focus: viewFocus, settings: viewSettings, checklist: viewChecklist,
     setup: function (a) { return a === 'covered' ? setupCovered() : a === 'rate' ? setupRate() : setupWelcome(); }
   };
 
@@ -955,6 +1118,36 @@
   function rerender() { save(); render(); }
   var ACT = {
     undo: undo,
+    cardFlip: function (el) { if (!el.classList.contains('fc-hide')) return; var b = el.querySelector('.fc-b'); b.hidden = !b.hidden; },
+    cardsHide: function () { ui.cardsHide = !ui.cardsHide; var y = window.scrollY; render(); window.scrollTo(0, y); },
+    cardShow: function () { if (ui.rv && !ui.rv.show) { ui.rv.show = true; render(); } },
+    grade: function (el) {
+      var r = ui.rv; if (!r || !r.show) return;
+      var id = r.q[r.i], g = +el.dataset.g;
+      gradeCard(id, g);
+      if (g === 0) r.q.push(id);
+      r.i++; r.show = false; save(); render(); window.scrollTo(0, 0);
+    },
+    cardsTest: function (el) {
+      var ts = el.dataset.kind === 'topic' ? [topicMap()[el.dataset.id]] : topics().filter(function (t) { return t.subjectId === el.dataset.id; });
+      ui.rv = { q: cardsFor(ts).map(function (c) { return c.id; }), i: 0, show: false, back: location.hash };
+      go('cards/review');
+    },
+    addCard: function (el) { var r = route(); cardSheet(el.dataset.id || (r.name === 'topic' ? r.arg : ''), null); },
+    editCard: function (el) { cardSheet(null, el.dataset.id); },
+    saveCard: function (el) {
+      var root = document.getElementById('sheet'), f = val(root, 'c-f').trim(), b = val(root, 'c-b').trim(), tid = val(root, 'c-topic');
+      if (!f || !b) { toast(f ? 'Write the answer' : 'Write the front of the card'); return; }
+      var id = el.dataset.id;
+      if (id) { var c = S.myCards.filter(function (x) { return x.id === id; })[0]; if (c) { c.f = f; c.b = b; c.topicId = tid; } }
+      else S.myCards.push({ id: 'm' + Date.now().toString(36), topicId: tid, f: f, b: b });
+      closeSheet(); rerender(); toast(id ? 'Card saved' : 'Card added');
+    },
+    deleteCard: function (el) {
+      snap(); var id = el.dataset.id;
+      S.myCards = S.myCards.filter(function (x) { return x.id !== id; }); delete S.cards[id];
+      rerender(); toast('Card deleted', true);
+    },
     closeSheet: closeSheet,
     pick: function (el) { el.parentNode.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.toggle('on', b === el); }); },
 
@@ -1216,7 +1409,7 @@
       el.setAttribute('aria-checked', S.settings[k]); save();
     },
     step: function (el) {
-      var k = el.dataset.k, v = (+S.settings[k]) + (+el.dataset.d) * (k === 'pyqPerDay' ? 5 : k === 'focusMinutes' ? 5 : 1);
+      var k = el.dataset.k, v = (+S.settings[k]) + (+el.dataset.d) * (k === 'pyqPerDay' || k === 'newCards' ? 5 : k === 'focusMinutes' ? 5 : 1);
       S.settings[k] = Math.max(+el.dataset.min, Math.min(+el.dataset.max, v));
       delete S.plans[today()]; rerender();
     },
@@ -1299,6 +1492,11 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSheet();
+    var r = route();
+    if (r.name === 'cards' && r.arg === 'review' && ui.rv && !document.getElementById('sheet')) {
+      if (!ui.rv.show && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); ACT.cardShow(); return; }
+      if (ui.rv.show && /^[123]$/.test(e.key)) { var gb = document.querySelector('[data-act=grade][data-g="' + (e.key - 1) + '"]'); if (gb) ACT.grade(gb); return; }
+    }
     if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'log') { e.preventDefault(); ACT.parse(); }
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S) { if (route().name === 'today' && !S.plans[today()]) render(); tickFocus(); } });

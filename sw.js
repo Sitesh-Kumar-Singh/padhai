@@ -1,7 +1,7 @@
 /* Padhai service worker: offline app shell + daily reminder.
    Bump VERSION (and the ?v= in index.html) whenever any file changes so phones pick up the update. */
-var VERSION = 'padhai-v1.0.6';
-var SHELL = ['./', 'index.html', 'css/app.css?v=1.0.6', 'js/data.js?v=1.0.6', 'js/logic.js?v=1.0.6', 'js/quotes.js?v=1.0.6', 'js/app.js?v=1.0.6', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+var VERSION = 'padhai-v1.0.7';
+var SHELL = ['./', 'index.html', 'css/app.css?v=1.0.7', 'js/data.js?v=1.0.7', 'js/logic.js?v=1.0.7', 'js/cards/math.js?v=1.0.7', 'js/cards/bio.js?v=1.0.7', 'js/cards/gen.js?v=1.0.7', 'js/cards/eng.js?v=1.0.7', 'js/cards/pam-plant.js?v=1.0.7', 'js/cards/pam-animal.js?v=1.0.7', 'js/cards/rdna.js?v=1.0.7', 'js/cards/ga.js?v=1.0.7', 'js/quotes.js?v=1.0.7', 'js/app.js?v=1.0.7', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

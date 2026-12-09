@@ -29,7 +29,8 @@
     bestHoursPlan: true,
     pyqPerDay: 20,
     focusMinutes: 25,
-    speakQuotes: true
+    speakQuotes: true,
+    newCards: 20
   };
 
   var DEFAULT_CHECKLIST = [
@@ -63,7 +64,10 @@
       ticks: {},
       learned: {},
       highFrom: syl.pyq ? 'pyq-v1' : null,
-      watch: null
+      watch: null,
+      cards: {},
+      myCards: [],
+      cardDay: null
     };
   }
 

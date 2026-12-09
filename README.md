@@ -6,6 +6,7 @@ A free, private study planner for GATE 2027 Biotechnology. It works offline, nee
 - **Syllabus**: all 166 topics of the GATE 2027 BT syllabus (six sections plus General Aptitude). Add, rename or remove topics, and set status, confidence (1–5) and high-weight tags.
 - **First-run setup**: tick the topics already covered and rate them. Their first revisions get spread over two weeks, weakest first.
 - **Today's plan**: revisions due, new topics at the pace needed to finish on time, PYQs, and a weekend mock. Type or speak a log like "3 hrs enzyme kinetics, 25 PYQs genetics, finished Mendelian inheritance".
+- **Flashcards**: 1006 revision cards covering all 166 topics, formulas included. Today's review mixes cards that are due with new ones (20 a day, change it in Settings); grade each card Again, Good or Easy and it comes back later (1, 3, 8, 20 days; Easy starts at 4). "Revise a chapter" shows every card of a chapter on one page for a quick one-shot read, with a Hide answers switch and a Test me button. She can add her own cards too. Cards live in `js/cards/*.js` as `DECK[topicId] = [[front, back], ...]`; a card's saved progress is tied to its position, so add new cards at the END of a topic's list.
 - **Revision schedule**: R1, R2 and R3 at 3, 7 and 21 days, always before the exam.
 - **Targets**: weekly hours, plus custom PYQ, topic, revision and mock goals, with a pace check.
 - **Mistakes notebook**: reason, note, photo, and a reviewed tick.
@@ -27,6 +28,8 @@ js/
   data.js              GATE 2027 BT syllabus (topics, parser keywords, starting high-weight guesses)
   logic.js             planner, revision schedule, parser, stats (no DOM)
   quotes.js            motivation lines for the study timer
+  cards/               flashcards, one file per syllabus section
+    math.js  bio.js  gen.js  eng.js  pam-plant.js  pam-animal.js  rdna.js  ga.js
   app.js               screens and storage
 icons/
   icon-*.png           app icons

@@ -116,7 +116,7 @@ input[type=checkbox].box { width: 22px; height: 22px; margin: 0; accent-color: v
 
 /* nav */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
-.tabs > div { max-width: 520px; margin: 0 auto; height: 64px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tabs > div { max-width: 520px; margin: 0 auto; height: 64px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--mut); }
 .tabs a[aria-current=page] { color: var(--teal); font-weight: 700; }
 .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid var(--line); padding: 14px 20px calc(18px + var(--safe-b)); }
@@ -150,3 +150,13 @@ input[type=checkbox].box { width: 22px; height: 22px; margin: 0; accent-color: v
 .legend i { width: 10px; height: 10px; border-radius: 2px; display: block; }
 .empty { text-align: center; color: var(--mut); padding: 20px 8px; font-size: 14px; }
 img.thumb { width: 100%; border-radius: 10px; display: block; margin-top: 8px; }
+
+/* flashcards */
+.fc { display: block; line-height: 1.5; }
+.fc-f { font-weight: 600; }
+.fc-b { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); color: var(--ink2); }
+.fc-hide { cursor: pointer; }
+.fc-big { min-height: 240px; padding: 24px 18px; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+.fc-big .fc-f { font-size: 20px; line-height: 1.4; }
+.fc-big .fc-b { font-size: 17px; margin-top: 16px; padding-top: 16px; }
+.fc sub, .fc sup { font-size: .72em; line-height: 0; }
