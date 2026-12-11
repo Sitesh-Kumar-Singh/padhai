@@ -81,7 +81,27 @@
     'Ek din aayega jab result bolega,\n"{name} ne haar nahi maani thi."',
     'Thodi si thakan, thoda sa sabr,\nAur phir tumhara naam, aur sabka adab.',
     'Padhai woh deewar hai, {name},\njo gir ke nahi, chadh ke banti hai.',
-    'Jo waqt aaj kitaabon ko diya hai,\nWahi waqt kal tumhe salaam karega.'
+    'Jo waqt aaj kitaabon ko diya hai,\nWahi waqt kal tumhe salaam karega.',
+    'Aadha ghanta aur, ek kadam aur,\n{name}, ab dekho manzil ki aur.',
+    'Kitaab ke har panne mein ek sapna hai,\nJo padh raha hai, woh sapna uska apna hai.',
+    'Na shor, na tamasha, na koi naam,\nBas chupchaap mehnat, aur phir inaam.',
+    'Thak gaye toh baith ke saans le lo, {name},\nPar raasta chhodna, yeh humne seekha nahi.',
+    'Diye ki tarah jalna padta hai,\nTab jaake andhera dhalna padta hai.',
+    'Jinhe udna hai, woh zameen se nahi darte,\nJinhe padhna hai, woh neend se nahi haarte.',
+    'Har sawaal jo aaj mushkil lagta hai,\nKal wahi tumhe sabse aasaan lagta hai.',
+    'Mehnat ki syahi se likhi jaati hai taqdeer,\n{name}, tum hi ho apni kahani ki tasveer.',
+    'Waqt ka kya hai, woh toh guzar hi jaata hai,\nJo usse pakad le, wahi kuch ban paata hai.',
+    'Ek ek formula, ek ek concept,\n{name}, aise hi banta hai topper ka set.',
+    'Raaste mein patthar aayenge, {name},\nUnhi se seedhi banake upar jaana hai.',
+    'Sapne bade hain toh mehnat bhi badi chahiye,\nAur {name}, tumme dono ki kami nahi.',
+    'Jo aaj kitaabon se dosti nibhayega,\nKal wahi result pe muskurayega.',
+    'Chalte raho, chahe dheere hi sahi,\nRukne waalon ki kabhi manzil nahi.',
+    'Ye jo thakaan hai, ye bhi guzar jaayegi,\nPar aaj ki padhai kaam aayegi.',
+    'Kaanton bhari raah pe chalna aata hai,\n{name} ko apna naam likhna aata hai.',
+    'Aasmaan ko chhoona hai toh, {name},\nPehle zameen pe pair jamaane padte hain.',
+    'Har din thoda, har din sahi,\nPhir dekhna, {name}, manzil door nahi.',
+    'Jab lage sab bhool rahi ho, {name},\nYaad rakhna, doharaana hi yaad banaata hai.',
+    'Ek din yeh kamra, yeh mez, yeh raat,\nSab kahenge, {name} ne kar di thi baat.'
   ];
   // Rewards for each full hour studied in a day (all timer sessions together). The praise
   // grows with the hours. Past the last level, the last one repeats, with a reminder to rest.
