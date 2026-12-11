@@ -89,37 +89,58 @@
     { title: 'Warm-up done', lines: [
       'First hour done, {name}! The hardest part was sitting down, and you did it.',
       '{name}, ek ghanta pakka! Engine garam ho gaya, ab gaadi daudegi.',
-      'One hour in the bank, {name}. Many people never get this far today.'
+      'One hour in the bank, {name}. Many people never get this far today.',
+      'Pehla ghanta, pehli seedhi, {name},\nAb rukna nahi, bas chadhte jaana hai.',
+      'Shuruaat ho gayi, yeh bhi kam nahi,\nJo baith gaya, woh peeche reh sakta nahi.',
+      'Ek ghante ne aaj raah dikhayi hai,\n{name}, manzil ne bhi aawaaz lagayi hai.'
     ] },
     { title: 'Steady player', lines: [
       'Two hours, {name}! This is no longer a mood, it is a habit.',
       '{name}, do ghante! Tumhari consistency ab dikhne lagi hai.',
-      'Do ghante ki mehnat, {name},\nEk ek panna ab tumhara hai.'
+      'Do ghante ki mehnat, {name},\nEk ek panna ab tumhara hai.',
+      'Do ghante beete, kitaab khuli rahi,\n{name} ki lagan aaj bhi wahi rahi.',
+      'Aadat ban jaaye toh mehnat aasaan hai,\nDo ghante mein dikh gaya, {name} mein jaan hai.',
+      'Ghadi ki suiyan aage badhti gayin,\nAur {name} ki taiyaari bhi chadhti gayi.'
     ] },
     { title: 'Deep focus', lines: [
       'Three hours, {name}! That is a proper study day. Be proud of this one.',
       '{name}, teen ghante! Aaj ka din officially productive declare kiya jaata hai.',
-      'Teen ghante ki tapasya, {name},\nKitaabein bhi ab tumhe pehchaanti hain.'
+      'Teen ghante ki tapasya, {name},\nKitaabein bhi ab tumhe pehchaanti hain.',
+      'Teen ghante ka dhyaan, ek hi nishaana,\n{name} ko hai GATE mein naam kamaana.',
+      'Duniya ne dekha bas ek band kamra,\nAndar {name} ka sapna roz hota hai gehra.',
+      'Jo teen ghante tike, woh toofan se na darein,\n{name}, aise hi aage badhte rahein.'
     ] },
     { title: 'Topper mode', lines: [
       'Four hours, {name}! This is exactly how toppers spend their days.',
       '{name}, chaar ghante! Yeh topper wali padhai hai. Shabaash!',
-      'Chaar ghante, ek hi lagan,\n{name} ke sapnon mein hai GATE ka gagan.'
+      'Chaar ghante, ek hi lagan,\n{name} ke sapnon mein hai GATE ka gagan.',
+      'Chaar ghante ki mehnat bekaar nahi jaati,\nYahi mehnat ek din rank ban ke aati.',
+      'Toppers ki kahani mein kuch khaas nahi,\nBas chaar ghante roz, aur koi raaz nahi.',
+      'Aaj ki thakaan kal ki muskaan hai,\n{name}, tumhari mehnat hi tumhari pehchaan hai.'
     ] },
     { title: 'Iron will', lines: [
       'Five hours, {name}! Very few people can do this. You just did.',
       '{name}, paanch ghante! Is dedication ko salaam. Ek achha sa snack deserve karti ho.',
-      'Paanch ghante ki lagan dekh ke, {name},\nMehnat khud tumhare saath baith gayi.'
+      'Paanch ghante ki lagan dekh ke, {name},\nMehnat khud tumhare saath baith gayi.',
+      'Paanch ghante, aur ab bhi aankhon mein chamak,\n{name}, yahi toh hai jeet ki pehli jhalak.',
+      'Lohe jaisa iraada, sone jaisi lagan,\n{name} ke aage jhukega har imtihaan.',
+      'Jo paanch ghante kitaabon ke naam kare,\nUska result khud uska intezaar kare.'
     ] },
     { title: 'Legend', lines: [
       'Six hours, {name}! Legendary day. Now take a proper break, your brain earned it.',
       '{name}, chhe ghante! Aaj tum legend ho. Ab thoda aaram bhi zaroori hai.',
-      'Chhe ghante ka safar, {name},\nAaj ki raat neend bhi tumpe garv karegi.'
+      'Chhe ghante ka safar, {name},\nAaj ki raat neend bhi tumpe garv karegi.',
+      'Chhe ghante ki kahani, sunegi ek din duniya,\nKaise {name} ne apna sapna khud chuna.',
+      'Aaj itna diya hai, ab khud ko bhi do,\nThoda aaram, {name}, kal phir se udo.',
+      'Legend woh nahi jo kabhi thake nahi,\nLegend woh hai jo thak ke bhi ruke nahi.'
     ] },
     { title: 'Unstoppable', lines: [
       '{h} hours today, {name}! Unstoppable. Rest well tonight, sleep makes it stick.',
       '{name}, {h} ghante! Kamaal kar diya. Ab paani piyo, aankhon ko aaram do.',
-      '{h} ghante, {name}! Aaj ka din history hai. Kal ke liye bhi energy bachao.'
+      '{h} ghante, {name}! Aaj ka din history hai. Kal ke liye bhi energy bachao.',
+      '{h} ghante ki mehnat, ab bas itna kaam,\nPaani, khaana, neend, aur thoda aaraam.',
+      'Aaj ka din tumne poora jeet liya, {name},\nAb aankhein band karo, sapna sach hone do.',
+      'Itni mehnat ko salaam, {name},\nPar sehat bhi hai GATE ka ek imtihaan.'
     ] }
   ];
   var QUOTES = {
