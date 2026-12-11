@@ -694,12 +694,13 @@
       return '<div class="line-row"><span class="grow small bold">' + esc(topicName(s.topicId) || 'Study session') + '</span><span class="small mut">' + timeOfDay(s.start) + ' · ' + durText(s.minutes) + '</span></div>';
     }).join('');
     return '<div class="screen"><div class="between"><span class="label">Study timer</span>' +
-      '<span class="small mut">Today <b style="color:var(--ink)">' + durText(total) + '</b></span></div>' +
+      '<span class="small mut">Today <b style="color:var(--ink)">' + durText(total) + '</b> <span id="w-stars" style="color:var(--orange)">' +
+      stars(S.milestone && S.milestone.date === d ? S.milestone.h : 0) + '</span></span></div>' +
       '<div class="col" style="align-items:center;gap:6px;padding:48px 0 36px">' +
       '<span id="w-clock" role="timer" class="display" style="font-size:72px;font-variant-numeric:tabular-nums;letter-spacing:-1px">' + clockText(el) + '</span>' +
       '<span id="w-phase" class="small mut">' + (state === 'idle' ? 'Pick the topic when you stop' : state === 'run' ? 'Studying since ' + timeOfDay(w.sessionStart) : 'Paused') + '</span></div>' +
       btns +
-      '<div id="w-quote">' + (state !== 'idle' ? quoteCard(w.quote) : '') + '</div>' +
+      '<div id="w-quote">' + (state !== 'idle' ? quoteCard(w.quote, w.quoteHead) : '') + '</div>' +
       (list ? '<section class="card stack" style="margin-top:20px"><span class="label">Today’s sessions</span><div class="list">' + list + '</div></section>' : '') +
       '</div>';
   }
@@ -710,13 +711,22 @@
   // A motivation line every 30 minutes of study (pauses don't count). If the phone froze the app,
   // the missed line shows once, as soon as she is back.
   var QUOTE_EVERY = 30 * 60;
-  // A shayari carries its own line breaks; a plain line has none.
-  function quoteCard(q) {
+  // A shayari carries its own line breaks; a plain line has none. An hour reward has a heading.
+  function quoteCard(q, head) {
     if (!q) return '';
     var poem = q.indexOf('\n') >= 0;
     return '<div class="card amber" style="margin-top:20px;font-size:' + (poem ? '16px;line-height:1.75' : '15px;line-height:1.5') +
-      ';text-align:center' + (poem ? ';font-style:italic' : '') + '">' + esc(q).replace(/\n/g, '<br>') + '</div>';
+      ';text-align:center' + (head ? ';border:2px solid var(--orange);padding-top:18px;padding-bottom:18px' : '') + '">' +
+      (head ? '<div style="font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--amber);margin-bottom:8px">' + esc(head) + '</div>' : '') +
+      '<div' + (poem ? ' style="font-style:italic"' : '') + '>' + esc(q).replace(/\n/g, '<br>') + '</div></div>';
   }
+  // Minutes studied today: logged sessions plus the timer that is running now.
+  function todayStudyMins() {
+    var d = today();
+    return S.sessions.reduce(function (a, s) { return L.ymd(new Date(s.start)) === d ? a + s.minutes : a; }, 0) + (S.watch ? watchElapsed() / 60 : 0);
+  }
+  function stars(h) { return h > 0 ? new Array(Math.min(h, 6) + 1).join('★') : ''; }
+  function hoursText(h) { return h + (h > 1 ? ' hours' : ' hour'); }
   // Reads the line aloud with the phone's own voice. Only works while the app is on screen.
   function speakQuote(text) {
     if (!S.settings.speakQuotes || !('speechSynthesis' in window)) return;
@@ -729,15 +739,31 @@
     } catch (e) {}
   }
   if ('speechSynthesis' in window) speechSynthesis.getVoices(); // voices load late on some phones
+  // Each full hour of the day's total earns a bigger reward instead of the usual line. A plain
+  // line that would land within 10 minutes of a reward is skipped, so they never pile up.
   function checkQuote() {
     var w = S.watch; if (!w || !window.QUOTES) return;
-    var n = Math.floor(watchElapsed() / QUOTE_EVERY);
-    if (n <= (w.quoted || 0)) return;
-    var q = QUOTES.pick(w.quoteI);
-    w.quoted = n; w.quoteI = q.i; w.quote = q.text; save();
-    var title = durText(n * 30) + ' studied, ' + QUOTES.name + '!';
-    var mins = n * 30, h = Math.floor(mins / 60), m = mins % 60;
-    var said = (h ? h + (h > 1 ? ' hours' : ' hour') : '') + (h && m ? ' ' : '') + (m ? m + ' minutes' : '') + ' done. ';
+    var el = watchElapsed(), n = Math.floor(el / QUOTE_EVERY);
+    var d = today(), hrs = Math.floor(todayStudyMins() / 60);
+    var got = S.milestone && S.milestone.date === d ? S.milestone.h : 0;
+    var q, title, said, head = '';
+    if (hrs > got) {
+      q = QUOTES.milestone(hrs);
+      S.milestone = { date: d, h: hrs };
+      head = stars(hrs) + '  ' + hoursText(hrs) + ' today · ' + q.title;
+      title = hoursText(hrs) + ' today, ' + QUOTES.name + '! ' + q.title;
+      said = hoursText(hrs) + ' today! ' + q.title + '! ';
+      w.rewardAt = el;
+      if (navigator.vibrate) navigator.vibrate([150, 80, 150, 80, 300]);
+    } else {
+      if (n <= (w.quoted || 0)) return;
+      if (w.rewardAt != null && el - w.rewardAt < 600) { w.quoted = n; save(); return; }
+      q = QUOTES.pick(w.quoteI);
+      title = durText(n * 30) + ' studied, ' + QUOTES.name + '!';
+      var mins = n * 30, h = Math.floor(mins / 60), m = mins % 60;
+      said = (h ? hoursText(h) : '') + (h && m ? ' ' : '') + (m ? m + ' minutes' : '') + ' done. ';
+    }
+    w.quoted = Math.max(n, w.quoted || 0); if (q.i >= 0) w.quoteI = q.i; w.quote = q.text; w.quoteHead = head; save();
     if (!document.hidden) speakQuote(said + q.text.replace(/\n/g, ', ')); // a comma makes the voice pause between the lines of a shayari
     if (document.hidden) {
       if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
@@ -746,8 +772,9 @@
         }).catch(function () {});
       }
     } else if (route().name === 'study') {
-      var el = document.getElementById('w-quote'); if (el) el.innerHTML = quoteCard(q.text);
-    } else toast(q.text.replace(/\n/g, ' '));
+      var box = document.getElementById('w-quote'); if (box) box.innerHTML = quoteCard(q.text, head);
+      var st = document.getElementById('w-stars'); if (st) st.textContent = stars(hrs > got ? hrs : got);
+    } else toast((head ? head + ': ' : '') + q.text.replace(/\n/g, ' '));
   }
   // A notification while the timer runs, so she sees it outside the app. Tapping it opens the timer.
   function timerNote() {
@@ -837,7 +864,7 @@
       '<span class="label">Plan</span><div class="card tight">' + setRow('Daily goal', stepper('dailyGoal', 1, 14, 'h')) + setRow('PYQs a day', stepper('pyqPerDay', 0, 100, '')) + setRow('New flashcards a day', stepper('newCards', 0, 100, '')) +
       setRow('Focus session', stepper('focusMinutes', 10, 90, 'min')) + setRow('Finish syllabus by', dateInput('finishBy', 'Finish syllabus by')) +
       setRow('Final weeks mode', sw('finalWeeksOn', 'Final weeks mode'), 'Revision &amp; mocks only') + setRow('Final weeks start', dateInput('finalWeeksFrom', 'Final weeks start')) +
-      setRow('Read quotes aloud', sw('speakQuotes', 'Read quotes aloud'), 'Every 30 min on the study timer, while the app is open') +
+      setRow('Read quotes aloud', sw('speakQuotes', 'Read quotes aloud'), 'Every 30 min on the study timer, and a bigger reward for every hour studied in a day') +
       setRow('Revision gaps', '<span class="mut">' + st.revGaps.join(' · ') + ' days</span>', null, true) + '</div>' +
       '<span class="label">Reminder</span><div class="card tight">' + setRow('Daily reminder', sw('reminderOn', 'Daily reminder'), notif === 'denied' ? 'Notifications are blocked for this site' : notif === 'unsupported' ? 'Not supported here, use the calendar alert' : '') +
       setRow('Time', '<input type="time" class="inline-input" data-on="setTime" value="' + st.reminderTime + '" aria-label="Reminder time">') +

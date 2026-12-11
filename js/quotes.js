@@ -83,12 +83,57 @@
     'Padhai woh deewar hai, {name},\njo gir ke nahi, chadh ke banti hai.',
     'Jo waqt aaj kitaabon ko diya hai,\nWahi waqt kal tumhe salaam karega.'
   ];
+  // Rewards for each full hour studied in a day (all timer sessions together). The praise
+  // grows with the hours. Past the last level, the last one repeats, with a reminder to rest.
+  var LEVELS = [
+    { title: 'Warm-up done', lines: [
+      'First hour done, {name}! The hardest part was sitting down, and you did it.',
+      '{name}, ek ghanta pakka! Engine garam ho gaya, ab gaadi daudegi.',
+      'One hour in the bank, {name}. Many people never get this far today.'
+    ] },
+    { title: 'Steady player', lines: [
+      'Two hours, {name}! This is no longer a mood, it is a habit.',
+      '{name}, do ghante! Tumhari consistency ab dikhne lagi hai.',
+      'Do ghante ki mehnat, {name},\nEk ek panna ab tumhara hai.'
+    ] },
+    { title: 'Deep focus', lines: [
+      'Three hours, {name}! That is a proper study day. Be proud of this one.',
+      '{name}, teen ghante! Aaj ka din officially productive declare kiya jaata hai.',
+      'Teen ghante ki tapasya, {name},\nKitaabein bhi ab tumhe pehchaanti hain.'
+    ] },
+    { title: 'Topper mode', lines: [
+      'Four hours, {name}! This is exactly how toppers spend their days.',
+      '{name}, chaar ghante! Yeh topper wali padhai hai. Shabaash!',
+      'Chaar ghante, ek hi lagan,\n{name} ke sapnon mein hai GATE ka gagan.'
+    ] },
+    { title: 'Iron will', lines: [
+      'Five hours, {name}! Very few people can do this. You just did.',
+      '{name}, paanch ghante! Is dedication ko salaam. Ek achha sa snack deserve karti ho.',
+      'Paanch ghante ki lagan dekh ke, {name},\nMehnat khud tumhare saath baith gayi.'
+    ] },
+    { title: 'Legend', lines: [
+      'Six hours, {name}! Legendary day. Now take a proper break, your brain earned it.',
+      '{name}, chhe ghante! Aaj tum legend ho. Ab thoda aaram bhi zaroori hai.',
+      'Chhe ghante ka safar, {name},\nAaj ki raat neend bhi tumpe garv karegi.'
+    ] },
+    { title: 'Unstoppable', lines: [
+      '{h} hours today, {name}! Unstoppable. Rest well tonight, sleep makes it stick.',
+      '{name}, {h} ghante! Kamaal kar diya. Ab paani piyo, aankhon ko aaram do.',
+      '{h} ghante, {name}! Aaj ka din history hai. Kal ke liye bhi energy bachao.'
+    ] }
+  ];
   var QUOTES = {
     name: NAME,
     pick: function (avoid) {
       var i = Math.floor(Math.random() * LINES.length);
       if (LINES.length > 1 && i === avoid) i = (i + 1) % LINES.length;
       return { i: i, text: LINES[i].replace(/\{name\}/g, NAME) };
+    },
+    // The reward for reaching h full hours today.
+    milestone: function (h) {
+      var lv = LEVELS[Math.min(h, LEVELS.length) - 1];
+      var line = lv.lines[Math.floor(Math.random() * lv.lines.length)];
+      return { i: -1, title: lv.title, text: line.replace(/\{name\}/g, NAME).replace(/\{h\}/g, h) };
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = QUOTES;

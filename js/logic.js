@@ -67,7 +67,8 @@
       watch: null,
       cards: {},
       myCards: [],
-      cardDay: null
+      cardDay: null,
+      milestone: null
     };
   }
 
